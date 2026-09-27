@@ -1,0 +1,33 @@
+---
+description: Dart and Flutter coding conventions
+globs:
+  - "**/*.dart"
+alwaysApply: false
+---
+
+# Syntax
+
+- Do not use `_buildXxx()` methods that return `Widget`. Use private `StatelessWidget` / `StatefulWidget` classes instead (e.g. `_MySection` instead of `Widget _buildMySection()`).
+- For simple constructors use lambda syntax: `const MyWidget({Key? key}) : super(key: key);`.
+- Group related properties and leave blank lines between logical blocks.
+
+# Constructors
+
+- Do **not** use `this._field` in constructors.
+- Prefer named parameters assigned to private fields:
+
+```dart
+// ✅
+MyUseCase({required Repo repository}) : _repository = repository;
+
+// ❌
+MyUseCase(this._repository);
+```
+
+# Code quality
+
+- Keep indentation consistent (2 spaces).
+- Use `const` where possible.
+- Add comments for non-obvious logic only.
+- Verify imports are correct.
+- Ensure code follows accessibility principles (semantics, a11y).

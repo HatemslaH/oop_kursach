@@ -1,0 +1,9 @@
+---
+description: Import conventions for Dart packages
+alwaysApply: true
+---
+
+# Imports
+
+- Prefer `package:oop_kursach/...` imports over deep relative paths when crossing library folders.
+- Keep imports organized: dart SDK, packages, then project.

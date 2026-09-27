@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "node .cursor/hooks/session_start.js",
+        "timeout": 15
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "node .cursor/hooks/block_generated.js",
+        "matcher": "Write|StrReplace|Delete|EditNotebook",
+        "timeout": 15
+      },
+      {
+        "command": "node .cursor/hooks/protect_skip_zones.js",
+        "matcher": "Write|StrReplace|Delete|EditNotebook",
+        "timeout": 15
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "node .cursor/hooks/architecture_nudge.js",
+        "matcher": "Write|StrReplace",
+        "timeout": 15
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "node .cursor/hooks/guard_git_dangerous.js",
+        "timeout": 15
+      },
+      {
+        "command": "node .cursor/hooks/ask_commit_push.js",
+        "timeout": 15
+      }
+    ],
+    "afterFileEdit": [
+      {
+        "command": "node .cursor/hooks/format_dart.js",
+        "timeout": 60
+      }
+    ],
+    "afterTabFileEdit": [
+      {
+        "command": "node .cursor/hooks/format_dart.js",
+        "timeout": 60
+      }
+    ]
+  }
+}
