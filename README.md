@@ -28,7 +28,7 @@ flutter test
 flutter test integration_test -d windows
 ```
 
-Скриншоты сценариев сохраняются в `artifacts/screenshots/`.
+Скриншоты сценариев сохраняются в `artifacts/screenshots/<папка_сценария>/` (см. `artifacts/screenshots/README.md`).
 
 ## Архитектура
 

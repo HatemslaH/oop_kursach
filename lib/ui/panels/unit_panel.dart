@@ -253,10 +253,14 @@ class UnitPanelState extends State<UnitPanel> {
                 spacing: 8,
                 children: [
                   FilledButton(key: const ValueKey('units_add'), onPressed: add, child: const Text('Добавить')),
-                  FilledButton.tonal(onPressed: edit, child: const Text('Изменить')),
+                  FilledButton.tonal(
+                    key: const ValueKey('units_edit'),
+                    onPressed: selectedUnitId == null ? null : edit,
+                    child: const Text('Изменить'),
+                  ),
                   FilledButton.tonal(
                     key: const ValueKey('units_remove'),
-                    onPressed: remove,
+                    onPressed: selectedUnitId == null ? null : remove,
                     child: const Text('Удалить'),
                   ),
                 ],
@@ -267,9 +271,11 @@ class UnitPanelState extends State<UnitPanel> {
                   itemCount: units.length,
                   itemBuilder: (context, index) {
                     final u = units[index];
+                    final selected = selectedUnitId == u.id;
                     return ListTile(
                       key: ValueKey('unit_${u.id}'),
-                      selected: selectedUnitId == u.id,
+                      selected: selected,
+                      selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
                       title: Text('${u.number} — ${u.name}'),
                       subtitle: Text(u.branch.label),
                       onTap: () => setState(() {
@@ -294,13 +300,17 @@ class UnitPanelState extends State<UnitPanel> {
                 children: [
                   FilledButton(
                     key: const ValueKey('posts_add'),
-                    onPressed: addPost,
+                    onPressed: selectedUnitId == null ? null : addPost,
                     child: const Text('Добавить место'),
                   ),
-                  FilledButton.tonal(onPressed: updatePost, child: const Text('Изменить')),
+                  FilledButton.tonal(
+                    key: const ValueKey('posts_edit'),
+                    onPressed: selectedPostId == null ? null : updatePost,
+                    child: const Text('Изменить'),
+                  ),
                   FilledButton.tonal(
                     key: const ValueKey('posts_remove'),
-                    onPressed: removePost,
+                    onPressed: selectedPostId == null ? null : removePost,
                     child: const Text('Удалить'),
                   ),
                 ],
@@ -311,9 +321,11 @@ class UnitPanelState extends State<UnitPanel> {
                   itemCount: posts.length,
                   itemBuilder: (context, index) {
                     final p = posts[index];
+                    final selected = selectedPostId == p.id;
                     return ListTile(
                       key: ValueKey('post_${p.id}'),
-                      selected: selectedPostId == p.id,
+                      selected: selected,
+                      selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
                       title: Text(p.postTitle),
                       subtitle: Text('ВУС ${p.specialtyCode}, свободно ${p.openSlots()}/${p.slotCount}'),
                       onTap: () => setState(() => selectedPostId = p.id),

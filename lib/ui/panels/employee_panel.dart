@@ -99,14 +99,14 @@ class EmployeePanelState extends State<EmployeePanel> {
   void close() {}
 
   Future<StaffRole?> _pickRole({StaffRole? initial}) async => showDialog<StaffRole>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('Должность'),
-        children: StaffRole.values
-            .map((r) => SimpleDialogOption(onPressed: () => Navigator.pop(context, r), child: Text(r.label)))
-            .toList(),
-      ),
-    );
+    context: context,
+    builder: (context) => SimpleDialog(
+      title: const Text('Должность'),
+      children: StaffRole.values
+          .map((r) => SimpleDialogOption(onPressed: () => Navigator.pop(context, r), child: Text(r.label)))
+          .toList(),
+    ),
+  );
 
   Future<String?> _pickPhone({String initial = ''}) async {
     final ctrl = TextEditingController(text: initial);
@@ -139,10 +139,14 @@ class EmployeePanelState extends State<EmployeePanel> {
           spacing: 8,
           children: [
             FilledButton(key: const ValueKey('employees_add'), onPressed: add, child: const Text('Добавить')),
-            FilledButton.tonal(key: const ValueKey('employees_edit'), onPressed: edit, child: const Text('Изменить')),
+            FilledButton.tonal(
+              key: const ValueKey('employees_edit'),
+              onPressed: selectedId == null ? null : edit,
+              child: const Text('Изменить'),
+            ),
             FilledButton.tonal(
               key: const ValueKey('employees_remove'),
-              onPressed: remove,
+              onPressed: selectedId == null ? null : remove,
               child: const Text('Удалить'),
             ),
           ],
@@ -158,6 +162,7 @@ class EmployeePanelState extends State<EmployeePanel> {
               return ListTile(
                 key: ValueKey('employee_${e.id}'),
                 selected: selected,
+                selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
                 title: Text(e.fullName()),
                 subtitle: Text('${e.role.label}, ${e.phone}'),
                 onTap: () => setState(() => selectedId = e.id),

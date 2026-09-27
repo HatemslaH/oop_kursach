@@ -143,8 +143,16 @@ class DoctorPanelState extends State<DoctorPanel> {
           spacing: 8,
           children: [
             FilledButton(key: const ValueKey('doctors_add'), onPressed: add, child: const Text('Добавить')),
-            FilledButton.tonal(key: const ValueKey('doctors_edit'), onPressed: edit, child: const Text('Изменить')),
-            FilledButton.tonal(key: const ValueKey('doctors_remove'), onPressed: remove, child: const Text('Удалить')),
+            FilledButton.tonal(
+              key: const ValueKey('doctors_edit'),
+              onPressed: selectedId == null ? null : edit,
+              child: const Text('Изменить'),
+            ),
+            FilledButton.tonal(
+              key: const ValueKey('doctors_remove'),
+              onPressed: selectedId == null ? null : remove,
+              child: const Text('Удалить'),
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -154,9 +162,11 @@ class DoctorPanelState extends State<DoctorPanel> {
             itemCount: items.length,
             itemBuilder: (context, index) {
               final d = items[index];
+              final selected = selectedId == d.id;
               return ListTile(
                 key: ValueKey('doctor_${d.id}'),
-                selected: selectedId == d.id,
+                selected: selected,
+                selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
                 title: Text(d.fullName()),
                 subtitle: Text('${d.specialty.label}, стаж ${d.yearsOfPractice} лет'),
                 onTap: () => setState(() => selectedId = d.id),

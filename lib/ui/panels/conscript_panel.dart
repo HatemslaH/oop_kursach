@@ -217,25 +217,29 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
           runSpacing: 8,
           children: [
             FilledButton(key: const ValueKey('conscripts_add'), onPressed: add, child: const Text('Добавить')),
-            FilledButton.tonal(key: const ValueKey('conscripts_edit'), onPressed: edit, child: const Text('Изменить')),
+            FilledButton.tonal(
+              key: const ValueKey('conscripts_edit'),
+              onPressed: selectedId == null ? null : edit,
+              child: const Text('Изменить'),
+            ),
             FilledButton.tonal(
               key: const ValueKey('conscripts_remove'),
-              onPressed: remove,
+              onPressed: selectedId == null ? null : remove,
               child: const Text('Удалить'),
             ),
             FilledButton.tonal(
               key: const ValueKey('conscripts_exam'),
-              onPressed: openExamination,
+              onPressed: selectedId == null ? null : openExamination,
               child: const Text('Осмотр'),
             ),
             FilledButton.tonal(
               key: const ValueKey('conscripts_assign'),
-              onPressed: openAssignment,
+              onPressed: selectedId == null ? null : openAssignment,
               child: const Text('Распределение'),
             ),
             FilledButton.tonal(
               key: const ValueKey('conscripts_card'),
-              onPressed: showCard,
+              onPressed: selectedId == null ? null : showCard,
               child: const Text('Карточка'),
             ),
           ],
@@ -247,9 +251,11 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
             itemCount: items.length,
             itemBuilder: (context, index) {
               final c = items[index];
+              final selected = selectedId == c.id;
               return ListTile(
                 key: ValueKey('conscript_${c.id}'),
-                selected: selectedId == c.id,
+                selected: selected,
+                selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
                 title: Text(c.fullName()),
                 subtitle: Text(
                   '${c.status.label}, категория ${c.fitness?.displayLetter ?? '—'}, ВУС: ${c.specialtyCode.isEmpty ? '—' : c.specialtyCode}',

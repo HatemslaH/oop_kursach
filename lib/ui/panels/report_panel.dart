@@ -53,41 +53,38 @@ class ReportPanelState extends State<ReportPanel> implements IObserver {
 
   @override
   Widget build(BuildContext context) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Отчёты', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children: [
-            FilledButton(
-              key: const ValueKey('report_unassigned'),
-              onPressed: showUnassigned,
-              child: const Text('Годные нераспределённые'),
-            ),
-            FilledButton(
-              key: const ValueKey('report_occupancy'),
-              onPressed: showOccupancy,
-              child: const Text('Заполненность мест'),
-            ),
-            FilledButton(
-              key: const ValueKey('report_card'),
-              onPressed: () {
-                final list = widget.registry.listConscripts();
-                if (list.isNotEmpty) {
-                  showCard(list.first.id);
-                }
-              },
-              child: const Text('Карточка первого призывника'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Expanded(
-          child: _ReportBody(kind: _kind, registry: widget.registry, cardConscriptId: _cardConscriptId),
-        ),
-      ],
-    );
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text('Отчёты', style: Theme.of(context).textTheme.headlineSmall),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        children: [
+          FilledButton(
+            key: const ValueKey('report_unassigned'),
+            onPressed: showUnassigned,
+            child: const Text('Годные нераспределённые'),
+          ),
+          FilledButton(
+            key: const ValueKey('report_occupancy'),
+            onPressed: showOccupancy,
+            child: const Text('Заполненность мест'),
+          ),
+          FilledButton(
+            key: const ValueKey('report_card'),
+            onPressed: widget.registry.listConscripts().isEmpty
+                ? null
+                : () => showCard(widget.registry.listConscripts().first.id),
+            child: const Text('Карточка первого призывника'),
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      Expanded(
+        child: _ReportBody(kind: _kind, registry: widget.registry, cardConscriptId: _cardConscriptId),
+      ),
+    ],
+  );
 }
 
 class _ReportBody extends StatelessWidget {
