@@ -4,6 +4,7 @@ import 'package:oop_kursach/domain/entities/doctor.dart';
 import 'package:oop_kursach/domain/enums/doctor_specialty.dart';
 import 'package:oop_kursach/ui/widgets/operation_feedback.dart';
 import 'package:oop_kursach/ui/widgets/person_fields_dialog.dart';
+import 'package:oop_kursach/ui/widgets/ui_layout.dart';
 
 class DoctorPanel extends StatefulWidget {
   const DoctorPanel({super.key, required this.registry});
@@ -102,12 +103,13 @@ class DoctorPanelState extends State<DoctorPanel> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Специальность и стаж'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
+        content: spacedDialogBody(
+          width: 420,
           children: [
-            DropdownButton<DoctorSpecialty>(
-              value: specialty,
+            DropdownButtonFormField<DoctorSpecialty>(
+              initialValue: specialty,
               isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Специальность'),
               items: DoctorSpecialty.values.map((s) => DropdownMenuItem(value: s, child: Text(s.label))).toList(),
               onChanged: (v) => specialty = v ?? specialty,
             ),
@@ -134,47 +136,44 @@ class DoctorPanelState extends State<DoctorPanel> {
   @override
   Widget build(BuildContext context) {
     final items = _items();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Врачи медкомиссии', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children: [
-            FilledButton(key: const ValueKey('doctors_add'), onPressed: add, child: const Text('Добавить')),
-            FilledButton.tonal(
-              key: const ValueKey('doctors_edit'),
-              onPressed: selectedId == null ? null : edit,
-              child: const Text('Изменить'),
-            ),
-            FilledButton.tonal(
-              key: const ValueKey('doctors_remove'),
-              onPressed: selectedId == null ? null : remove,
-              child: const Text('Удалить'),
-            ),
-          ],
+    return SectionColumn(
+      title: 'Врачи медкомиссии',
+      actions: [
+        FilledButton.icon(
+          key: const ValueKey('doctors_add'),
+          onPressed: add,
+          icon: const Icon(Icons.add, size: 20),
+          label: const Text('Добавить'),
         ),
-        const SizedBox(height: 12),
-        Expanded(
-          child: ListView.builder(
-            key: const ValueKey('doctors_list'),
-            itemCount: items.length,
-            itemBuilder: (context, index) {
-              final d = items[index];
-              final selected = selectedId == d.id;
-              return ListTile(
-                key: ValueKey('doctor_${d.id}'),
-                selected: selected,
-                selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
-                title: Text(d.fullName()),
-                subtitle: Text('${d.specialty.label}, стаж ${d.yearsOfPractice} лет'),
-                onTap: () => setState(() => selectedId = d.id),
-              );
-            },
-          ),
+        FilledButton.tonalIcon(
+          key: const ValueKey('doctors_edit'),
+          onPressed: selectedId == null ? null : edit,
+          icon: const Icon(Icons.edit_outlined, size: 20),
+          label: const Text('Изменить'),
+        ),
+        FilledButton.tonalIcon(
+          key: const ValueKey('doctors_remove'),
+          onPressed: selectedId == null ? null : remove,
+          icon: const Icon(Icons.delete_outline, size: 20),
+          label: const Text('Удалить'),
         ),
       ],
+      body: EntityListCard(
+        listKey: const ValueKey('doctors_list'),
+        itemCount: items.length,
+        itemBuilder: (context, index) {
+          final d = items[index];
+          final selected = selectedId == d.id;
+          return ListTile(
+            key: ValueKey('doctor_${d.id}'),
+            selected: selected,
+            leading: LeadingMark.letter(nameInitial(d.fullName())),
+            title: Text(d.fullName()),
+            subtitle: Text('${d.specialty.label}, стаж ${d.yearsOfPractice} лет'),
+            onTap: () => setState(() => selectedId = d.id),
+          );
+        },
+      ),
     );
   }
 }

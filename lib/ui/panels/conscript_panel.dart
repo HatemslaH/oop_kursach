@@ -8,6 +8,7 @@ import 'package:oop_kursach/ui/dialogs/assignment_dialog.dart';
 import 'package:oop_kursach/ui/dialogs/examination_dialog.dart';
 import 'package:oop_kursach/ui/widgets/operation_feedback.dart';
 import 'package:oop_kursach/ui/widgets/person_fields_dialog.dart';
+import 'package:oop_kursach/ui/widgets/ui_layout.dart';
 
 class ConscriptPanel extends StatefulWidget {
   const ConscriptPanel({super.key, required this.registry});
@@ -142,11 +143,12 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
               children: [
-                Text('Категория: ${c.fitness?.displayLetter ?? '—'}'),
+                Text('Категория: ${c.fitness?.displayLetter ?? '—'}', style: Theme.of(context).textTheme.titleMedium),
                 Text('Статус: ${c.status.label}'),
-                const SizedBox(height: 8),
-                const Text('Осмотры:', style: TextStyle(fontWeight: FontWeight.bold)),
+                Text('Осмотры', style: Theme.of(context).textTheme.titleSmall),
+                if (exams.isEmpty) const Text('Нет осмотров'),
                 ...exams.map(
                   (e) => Text(
                     '${e.examDate.toIso8601String().split('T').first}: ${e.doctor.fullName()} — ${e.partialFitness.displayLetter}',
@@ -173,8 +175,7 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Данные призывника'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
+        content: spacedDialogBody(
           children: [
             TextField(
               key: const ValueKey('field_address'),
@@ -207,65 +208,64 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
   @override
   Widget build(BuildContext context) {
     final items = _items();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Призывники', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            FilledButton(key: const ValueKey('conscripts_add'), onPressed: add, child: const Text('Добавить')),
-            FilledButton.tonal(
-              key: const ValueKey('conscripts_edit'),
-              onPressed: selectedId == null ? null : edit,
-              child: const Text('Изменить'),
-            ),
-            FilledButton.tonal(
-              key: const ValueKey('conscripts_remove'),
-              onPressed: selectedId == null ? null : remove,
-              child: const Text('Удалить'),
-            ),
-            FilledButton.tonal(
-              key: const ValueKey('conscripts_exam'),
-              onPressed: selectedId == null ? null : openExamination,
-              child: const Text('Осмотр'),
-            ),
-            FilledButton.tonal(
-              key: const ValueKey('conscripts_assign'),
-              onPressed: selectedId == null ? null : openAssignment,
-              child: const Text('Распределение'),
-            ),
-            FilledButton.tonal(
-              key: const ValueKey('conscripts_card'),
-              onPressed: selectedId == null ? null : showCard,
-              child: const Text('Карточка'),
-            ),
-          ],
+    return SectionColumn(
+      title: 'Призывники',
+      actions: [
+        FilledButton.icon(
+          key: const ValueKey('conscripts_add'),
+          onPressed: add,
+          icon: const Icon(Icons.add, size: 20),
+          label: const Text('Добавить'),
         ),
-        const SizedBox(height: 12),
-        Expanded(
-          child: ListView.builder(
-            key: const ValueKey('conscripts_list'),
-            itemCount: items.length,
-            itemBuilder: (context, index) {
-              final c = items[index];
-              final selected = selectedId == c.id;
-              return ListTile(
-                key: ValueKey('conscript_${c.id}'),
-                selected: selected,
-                selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
-                title: Text(c.fullName()),
-                subtitle: Text(
-                  '${c.status.label}, категория ${c.fitness?.displayLetter ?? '—'}, ВУС: ${c.specialtyCode.isEmpty ? '—' : c.specialtyCode}',
-                ),
-                onTap: () => setState(() => selectedId = c.id),
-              );
-            },
-          ),
+        FilledButton.tonalIcon(
+          key: const ValueKey('conscripts_edit'),
+          onPressed: selectedId == null ? null : edit,
+          icon: const Icon(Icons.edit_outlined, size: 20),
+          label: const Text('Изменить'),
+        ),
+        FilledButton.tonalIcon(
+          key: const ValueKey('conscripts_remove'),
+          onPressed: selectedId == null ? null : remove,
+          icon: const Icon(Icons.delete_outline, size: 20),
+          label: const Text('Удалить'),
+        ),
+        FilledButton.tonalIcon(
+          key: const ValueKey('conscripts_exam'),
+          onPressed: selectedId == null ? null : openExamination,
+          icon: const Icon(Icons.medical_services_outlined, size: 20),
+          label: const Text('Осмотр'),
+        ),
+        FilledButton.tonalIcon(
+          key: const ValueKey('conscripts_assign'),
+          onPressed: selectedId == null ? null : openAssignment,
+          icon: const Icon(Icons.assignment_outlined, size: 20),
+          label: const Text('Распределение'),
+        ),
+        FilledButton.tonalIcon(
+          key: const ValueKey('conscripts_card'),
+          onPressed: selectedId == null ? null : showCard,
+          icon: const Icon(Icons.badge_outlined, size: 20),
+          label: const Text('Карточка'),
         ),
       ],
+      body: EntityListCard(
+        listKey: const ValueKey('conscripts_list'),
+        itemCount: items.length,
+        itemBuilder: (context, index) {
+          final c = items[index];
+          final selected = selectedId == c.id;
+          return ListTile(
+            key: ValueKey('conscript_${c.id}'),
+            selected: selected,
+            leading: LeadingMark.letter(nameInitial(c.fullName())),
+            title: Text(c.fullName()),
+            subtitle: Text(
+              '${c.status.label}, категория ${c.fitness?.displayLetter ?? '—'}, ВУС: ${c.specialtyCode.isEmpty ? '—' : c.specialtyCode}',
+            ),
+            onTap: () => setState(() => selectedId = c.id),
+          );
+        },
+      ),
     );
   }
 }

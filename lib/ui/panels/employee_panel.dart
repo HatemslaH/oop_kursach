@@ -4,6 +4,7 @@ import 'package:oop_kursach/domain/entities/employee.dart';
 import 'package:oop_kursach/domain/enums/staff_role.dart';
 import 'package:oop_kursach/ui/widgets/operation_feedback.dart';
 import 'package:oop_kursach/ui/widgets/person_fields_dialog.dart';
+import 'package:oop_kursach/ui/widgets/ui_layout.dart';
 
 /// Панель сотрудников (Ф2).
 class EmployeePanel extends StatefulWidget {
@@ -102,8 +103,15 @@ class EmployeePanelState extends State<EmployeePanel> {
     context: context,
     builder: (context) => SimpleDialog(
       title: const Text('Должность'),
+      contentPadding: const EdgeInsets.fromLTRB(8, 12, 8, 16),
       children: StaffRole.values
-          .map((r) => SimpleDialogOption(onPressed: () => Navigator.pop(context, r), child: Text(r.label)))
+          .map(
+            (r) => SimpleDialogOption(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+              onPressed: () => Navigator.pop(context, r),
+              child: Text(r.label),
+            ),
+          )
           .toList(),
     ),
   );
@@ -114,7 +122,15 @@ class EmployeePanelState extends State<EmployeePanel> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Телефон'),
-        content: TextField(key: const ValueKey('field_phone'), controller: ctrl),
+        content: SizedBox(
+          width: 360,
+          child: TextField(
+            key: const ValueKey('field_phone'),
+            controller: ctrl,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(labelText: 'Телефон'),
+          ),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Отмена')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('OK')),
@@ -130,47 +146,44 @@ class EmployeePanelState extends State<EmployeePanel> {
   @override
   Widget build(BuildContext context) {
     final items = _items();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Сотрудники', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children: [
-            FilledButton(key: const ValueKey('employees_add'), onPressed: add, child: const Text('Добавить')),
-            FilledButton.tonal(
-              key: const ValueKey('employees_edit'),
-              onPressed: selectedId == null ? null : edit,
-              child: const Text('Изменить'),
-            ),
-            FilledButton.tonal(
-              key: const ValueKey('employees_remove'),
-              onPressed: selectedId == null ? null : remove,
-              child: const Text('Удалить'),
-            ),
-          ],
+    return SectionColumn(
+      title: 'Сотрудники',
+      actions: [
+        FilledButton.icon(
+          key: const ValueKey('employees_add'),
+          onPressed: add,
+          icon: const Icon(Icons.add, size: 20),
+          label: const Text('Добавить'),
         ),
-        const SizedBox(height: 12),
-        Expanded(
-          child: ListView.builder(
-            key: const ValueKey('employees_list'),
-            itemCount: items.length,
-            itemBuilder: (context, index) {
-              final e = items[index];
-              final selected = selectedId == e.id;
-              return ListTile(
-                key: ValueKey('employee_${e.id}'),
-                selected: selected,
-                selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
-                title: Text(e.fullName()),
-                subtitle: Text('${e.role.label}, ${e.phone}'),
-                onTap: () => setState(() => selectedId = e.id),
-              );
-            },
-          ),
+        FilledButton.tonalIcon(
+          key: const ValueKey('employees_edit'),
+          onPressed: selectedId == null ? null : edit,
+          icon: const Icon(Icons.edit_outlined, size: 20),
+          label: const Text('Изменить'),
+        ),
+        FilledButton.tonalIcon(
+          key: const ValueKey('employees_remove'),
+          onPressed: selectedId == null ? null : remove,
+          icon: const Icon(Icons.delete_outline, size: 20),
+          label: const Text('Удалить'),
         ),
       ],
+      body: EntityListCard(
+        listKey: const ValueKey('employees_list'),
+        itemCount: items.length,
+        itemBuilder: (context, index) {
+          final e = items[index];
+          final selected = selectedId == e.id;
+          return ListTile(
+            key: ValueKey('employee_${e.id}'),
+            selected: selected,
+            leading: LeadingMark.letter(nameInitial(e.fullName())),
+            title: Text(e.fullName()),
+            subtitle: Text('${e.role.label}, ${e.phone}'),
+            onTap: () => setState(() => selectedId = e.id),
+          );
+        },
+      ),
     );
   }
 }

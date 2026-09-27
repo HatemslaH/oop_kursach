@@ -6,6 +6,7 @@ import 'package:oop_kursach/ui/panels/employee_panel.dart';
 import 'package:oop_kursach/ui/panels/report_panel.dart';
 import 'package:oop_kursach/ui/panels/unit_panel.dart';
 import 'package:oop_kursach/ui/widgets/operation_feedback.dart';
+import 'package:oop_kursach/ui/widgets/ui_layout.dart';
 
 enum _MainSection { card, employees, doctors, conscripts, units, reports }
 
@@ -54,53 +55,66 @@ class MainWindowState extends State<MainWindow> {
   void openReports() => setState(() => _section = _MainSection.reports);
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    key: const ValueKey('main_window'),
-    appBar: AppBar(title: const Text('Военкомат')),
-    body: Row(
-      children: [
-        NavigationRail(
-          key: const ValueKey('main_nav'),
-          selectedIndex: _section.index,
-          onDestinationSelected: (i) => setState(() => _section = _MainSection.values[i]),
-          labelType: NavigationRailLabelType.all,
-          destinations: const [
-            NavigationRailDestination(
-              icon: Icon(Icons.home, key: ValueKey('nav_card')),
-              label: Text('Карточка'),
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      key: const ValueKey('main_window'),
+      appBar: AppBar(title: const Text('Военкомат')),
+      body: Row(
+        children: [
+          NavigationRail(
+            key: const ValueKey('main_nav'),
+            selectedIndex: _section.index,
+            onDestinationSelected: (i) => setState(() => _section = _MainSection.values[i]),
+            labelType: NavigationRailLabelType.all,
+            leading: Padding(
+              padding: const EdgeInsets.only(top: 12, bottom: 8),
+              child: Icon(Icons.account_balance, color: scheme.primary, size: 28),
             ),
-            NavigationRailDestination(
-              icon: Icon(Icons.people, key: ValueKey('nav_employees')),
-              label: Text('Сотрудники'),
-            ),
-            NavigationRailDestination(
-              icon: Icon(Icons.medical_services, key: ValueKey('nav_doctors')),
-              label: Text('Врачи'),
-            ),
-            NavigationRailDestination(
-              icon: Icon(Icons.person, key: ValueKey('nav_conscripts')),
-              label: Text('Призывники'),
-            ),
-            NavigationRailDestination(
-              icon: Icon(Icons.shield, key: ValueKey('nav_units')),
-              label: Text('Части'),
-            ),
-            NavigationRailDestination(
-              icon: Icon(Icons.assessment, key: ValueKey('nav_reports')),
-              label: Text('Отчёты'),
-            ),
-          ],
-        ),
-        const VerticalDivider(width: 1),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: _MainSectionBody(section: _section, registry: widget.registry, mainWindow: this),
+            destinations: const [
+              NavigationRailDestination(
+                icon: Icon(Icons.home_outlined, key: ValueKey('nav_card')),
+                selectedIcon: Icon(Icons.home),
+                label: Text('Карточка'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.people_outline, key: ValueKey('nav_employees')),
+                selectedIcon: Icon(Icons.people),
+                label: Text('Сотрудники'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.medical_services_outlined, key: ValueKey('nav_doctors')),
+                selectedIcon: Icon(Icons.medical_services),
+                label: Text('Врачи'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.person_outline, key: ValueKey('nav_conscripts')),
+                selectedIcon: Icon(Icons.person),
+                label: Text('Призывники'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.shield_outlined, key: ValueKey('nav_units')),
+                selectedIcon: Icon(Icons.shield),
+                label: Text('Части'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.assessment_outlined, key: ValueKey('nav_reports')),
+                selectedIcon: Icon(Icons.assessment),
+                label: Text('Отчёты'),
+              ),
+            ],
           ),
-        ),
-      ],
-    ),
-  );
+          VerticalDivider(width: 1, color: scheme.outlineVariant),
+          Expanded(
+            child: Padding(
+              padding: pagePadding,
+              child: _MainSectionBody(section: _section, registry: widget.registry, mainWindow: this),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _MainSectionBody extends StatelessWidget {
@@ -135,28 +149,60 @@ class _CommissariatCardForm extends StatelessWidget {
   final MainWindowState mainWindow;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text('Карточка военкомата', style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 12),
-      TextField(
-        key: const ValueKey('card_name'),
-        controller: mainWindow._nameCtrl,
-        decoration: const InputDecoration(labelText: 'Название'),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Align(
+      alignment: Alignment.center,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(28, 28, 28, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 16,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 6,
+                  children: [
+                    Text('Карточка военкомата', style: theme.textTheme.headlineSmall),
+                    Text(
+                      'Название, адрес и телефон комиссариата',
+                      style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+                TextField(
+                  key: const ValueKey('card_name'),
+                  controller: mainWindow._nameCtrl,
+                  decoration: const InputDecoration(labelText: 'Название'),
+                ),
+                TextField(
+                  key: const ValueKey('card_address'),
+                  controller: mainWindow._addressCtrl,
+                  decoration: const InputDecoration(labelText: 'Адрес'),
+                ),
+                TextField(
+                  key: const ValueKey('card_phone'),
+                  controller: mainWindow._phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(labelText: 'Телефон'),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton(
+                    key: const ValueKey('card_save'),
+                    onPressed: mainWindow.updateCard,
+                    child: const Text('Сохранить'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
-      TextField(
-        key: const ValueKey('card_address'),
-        controller: mainWindow._addressCtrl,
-        decoration: const InputDecoration(labelText: 'Адрес'),
-      ),
-      TextField(
-        key: const ValueKey('card_phone'),
-        controller: mainWindow._phoneCtrl,
-        decoration: const InputDecoration(labelText: 'Телефон'),
-      ),
-      const SizedBox(height: 12),
-      FilledButton(key: const ValueKey('card_save'), onPressed: mainWindow.updateCard, child: const Text('Сохранить')),
-    ],
-  );
+    );
+  }
 }

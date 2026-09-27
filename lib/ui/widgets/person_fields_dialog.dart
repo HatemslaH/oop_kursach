@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:oop_kursach/ui/widgets/ui_layout.dart';
 
 class PersonFieldsResult {
   PersonFieldsResult({
@@ -30,31 +31,34 @@ Future<PersonFieldsResult?> showPersonFieldsDialog({
 
   return showDialog<PersonFieldsResult>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => StatefulBuilder(
+      builder: (context, setLocal) => AlertDialog(
         title: Text(title),
-        content: SizedBox(
-          width: 420,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                key: const ValueKey('field_lastName'),
-                controller: lastNameCtrl,
-                decoration: const InputDecoration(labelText: 'Фамилия'),
-              ),
-              TextField(
-                key: const ValueKey('field_firstName'),
-                controller: firstNameCtrl,
-                decoration: const InputDecoration(labelText: 'Имя'),
-              ),
-              TextField(
-                controller: middleNameCtrl,
-                decoration: const InputDecoration(labelText: 'Отчество'),
-              ),
-              ListTile(
-                title: Text('Дата рождения: ${DateFormat('dd.MM.yyyy').format(selectedDate)}'),
-                trailing: IconButton(
+        content: spacedDialogBody(
+          children: [
+            TextField(
+              key: const ValueKey('field_lastName'),
+              controller: lastNameCtrl,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(labelText: 'Фамилия'),
+            ),
+            TextField(
+              key: const ValueKey('field_firstName'),
+              controller: firstNameCtrl,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(labelText: 'Имя'),
+            ),
+            TextField(
+              controller: middleNameCtrl,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(labelText: 'Отчество'),
+            ),
+            InputDecorator(
+              decoration: InputDecoration(
+                labelText: 'Дата рождения',
+                suffixIcon: IconButton(
                   key: const ValueKey('btn_pick_birthDate'),
+                  tooltip: 'Выбрать дату',
                   icon: const Icon(Icons.calendar_today),
                   onPressed: () async {
                     final picked = await showDatePicker(
@@ -64,14 +68,14 @@ Future<PersonFieldsResult?> showPersonFieldsDialog({
                       lastDate: DateTime.now(),
                     );
                     if (picked != null) {
-                      selectedDate = picked;
-                      (context as Element).markNeedsBuild();
+                      setLocal(() => selectedDate = picked);
                     }
                   },
                 ),
               ),
-            ],
-          ),
+              child: Align(alignment: Alignment.centerLeft, child: Text(DateFormat('dd.MM.yyyy').format(selectedDate))),
+            ),
+          ],
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Отмена')),
@@ -92,5 +96,6 @@ Future<PersonFieldsResult?> showPersonFieldsDialog({
           ),
         ],
       ),
+    ),
   );
 }

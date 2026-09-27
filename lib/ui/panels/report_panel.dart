@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:oop_kursach/application/commissariat_registry.dart';
 import 'package:oop_kursach/application/i_observer.dart';
+import 'package:oop_kursach/domain/enums/conscript_status.dart';
 import 'package:oop_kursach/domain/enums/fitness_category.dart';
+import 'package:oop_kursach/ui/widgets/ui_layout.dart';
 
 enum _ReportKind { none, unassigned, occupancy, card }
 
@@ -52,38 +54,34 @@ class ReportPanelState extends State<ReportPanel> implements IObserver {
   void refresh() => setState(() {});
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text('Отчёты', style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        children: [
-          FilledButton(
-            key: const ValueKey('report_unassigned'),
-            onPressed: showUnassigned,
-            child: const Text('Годные нераспределённые'),
-          ),
-          FilledButton(
-            key: const ValueKey('report_occupancy'),
-            onPressed: showOccupancy,
-            child: const Text('Заполненность мест'),
-          ),
-          FilledButton(
-            key: const ValueKey('report_card'),
-            onPressed: widget.registry.listConscripts().isEmpty
-                ? null
-                : () => showCard(widget.registry.listConscripts().first.id),
-            child: const Text('Карточка первого призывника'),
-          ),
-        ],
+  Widget build(BuildContext context) => SectionColumn(
+    title: 'Отчёты',
+    actions: [
+      FilledButton.tonalIcon(
+        key: const ValueKey('report_unassigned'),
+        onPressed: showUnassigned,
+        icon: const Icon(Icons.person_search_outlined, size: 20),
+        label: const Text('Годные нераспределённые'),
       ),
-      const SizedBox(height: 12),
-      Expanded(
-        child: _ReportBody(kind: _kind, registry: widget.registry, cardConscriptId: _cardConscriptId),
+      FilledButton.tonalIcon(
+        key: const ValueKey('report_occupancy'),
+        onPressed: showOccupancy,
+        icon: const Icon(Icons.event_seat_outlined, size: 20),
+        label: const Text('Заполненность мест'),
+      ),
+      FilledButton.tonalIcon(
+        key: const ValueKey('report_card'),
+        onPressed: widget.registry.listConscripts().isEmpty
+            ? null
+            : () => showCard(widget.registry.listConscripts().first.id),
+        icon: const Icon(Icons.badge_outlined, size: 20),
+        label: const Text('Карточка первого призывника'),
       ),
     ],
+    body: Card(
+      clipBehavior: Clip.antiAlias,
+      child: _ReportBody(kind: _kind, registry: widget.registry, cardConscriptId: _cardConscriptId),
+    ),
   );
 }
 
@@ -98,24 +96,52 @@ class _ReportBody extends StatelessWidget {
   Widget build(BuildContext context) {
     switch (kind) {
       case _ReportKind.none:
-        return const Center(child: Text('Выберите отчёт'));
+        final theme = Theme.of(context);
+        return Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.assessment_outlined, size: 40, color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(height: 12),
+              Text(
+                'Выберите отчёт',
+                style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+        );
       case _ReportKind.unassigned:
         final items = registry.unassignedFitConscripts();
-        return ListView(
+        if (items.isEmpty) {
+          return const Center(child: Text('Нет записей'));
+        }
+        return ListView.separated(
           key: const ValueKey('report_unassigned_list'),
-          children: items
-              .map((c) => ListTile(title: Text(c.fullName()), subtitle: Text('ВУС: ${c.specialtyCode}')))
-              .toList(),
+          itemCount: items.length,
+          separatorBuilder: (context, index) => const Divider(height: 1),
+          itemBuilder: (context, index) {
+            final c = items[index];
+            return ListTile(
+              leading: LeadingMark.letter(nameInitial(c.fullName())),
+              title: Text(c.fullName()),
+              subtitle: Text('ВУС: ${c.specialtyCode}'),
+            );
+          },
         );
       case _ReportKind.occupancy:
         final posts = registry.allPosts();
-        return ListView.builder(
+        if (posts.isEmpty) {
+          return const Center(child: Text('Нет записей'));
+        }
+        return ListView.separated(
           key: const ValueKey('report_occupancy_list'),
           itemCount: posts.length,
+          separatorBuilder: (context, index) => const Divider(height: 1),
           itemBuilder: (context, index) {
             final p = posts[index];
             final unit = registry.listUnits().where((u) => u.id == p.unitId).firstOrNull;
             return ListTile(
+              leading: const LeadingMark.icon(Icons.event_seat_outlined),
               title: Text('${unit?.number ?? '?'} — ${p.postTitle}'),
               subtitle: Text('Всего ${p.slotCount}, свободно ${p.openSlots()}'),
             );
@@ -131,14 +157,26 @@ class _ReportBody extends StatelessWidget {
           return const Text('Призывник не найден');
         }
         final exams = registry.examinationsOf(id);
+        final theme = Theme.of(context);
         return ListView(
           key: const ValueKey('report_card_body'),
+          padding: const EdgeInsets.all(24),
           children: [
-            Text(c.fullName(), style: Theme.of(context).textTheme.titleLarge),
-            Text('Категория: ${c.fitness?.displayLetter ?? '—'}'),
+            Text(c.fullName(), style: theme.textTheme.titleLarge),
+            const SizedBox(height: 12),
+            Text('Категория: ${c.fitness?.displayLetter ?? '—'}', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text('Статус: ${c.status.label}'),
+            const SizedBox(height: 20),
+            Text('Осмотры', style: theme.textTheme.titleSmall),
             const SizedBox(height: 8),
-            const Text('Осмотры:', style: TextStyle(fontWeight: FontWeight.bold)),
-            ...exams.map((e) => Text('${e.doctor.fullName()}: ${e.partialFitness.displayLetter} — ${e.conclusion}')),
+            if (exams.isEmpty) const Text('Нет осмотров'),
+            ...exams.map(
+              (e) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text('${e.doctor.fullName()}: ${e.partialFitness.displayLetter} — ${e.conclusion}'),
+              ),
+            ),
           ],
         );
     }

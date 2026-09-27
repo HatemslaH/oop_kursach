@@ -6,6 +6,7 @@ import 'package:oop_kursach/domain/enums/criterion.dart';
 import 'package:oop_kursach/domain/enums/fitness_category.dart';
 import 'package:oop_kursach/domain/enums/service_branch.dart';
 import 'package:oop_kursach/ui/widgets/operation_feedback.dart';
+import 'package:oop_kursach/ui/widgets/ui_layout.dart';
 
 class AssignmentDialog implements IObserver {
   AssignmentDialog({required this._registry, required this._conscriptId});
@@ -91,49 +92,54 @@ class _AssignmentDialogWidgetState extends State<_AssignmentDialogWidget> {
     return AlertDialog(
       key: const ValueKey('assignment_dialog'),
       title: Text('Распределение: ${conscript.fullName()}'),
-      content: SizedBox(
-        width: 480,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Категория: ${conscript.fitness?.displayLetter ?? '—'}'),
-            Text('Статус: ${conscript.status.label}'),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<int>(
-              key: const ValueKey('assign_employee'),
-              initialValue: widget.dialog.employeeId,
-              decoration: const InputDecoration(labelText: 'Сотрудник'),
-              items: employees.map((e) => DropdownMenuItem(value: e.id, child: Text(e.fullName()))).toList(),
-              onChanged: (v) => setState(() => widget.dialog.employeeId = v),
+      content: spacedDialogBody(
+        width: 520,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
+            children: [
+              Text('Категория: ${conscript.fitness?.displayLetter ?? '—'}'),
+              Text('Статус: ${conscript.status.label}'),
+            ],
+          ),
+          DropdownButtonFormField<int>(
+            key: const ValueKey('assign_employee'),
+            initialValue: widget.dialog.employeeId,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Сотрудник'),
+            items: employees.map((e) => DropdownMenuItem(value: e.id, child: Text(e.fullName()))).toList(),
+            onChanged: (v) => setState(() => widget.dialog.employeeId = v),
+          ),
+          DropdownButtonFormField<Criterion>(
+            key: const ValueKey('assign_criterion'),
+            initialValue: widget.dialog.criterion,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Критерий'),
+            items: Criterion.values.map((c) => DropdownMenuItem(value: c, child: Text(c.label))).toList(),
+            onChanged: (v) => setState(() => widget.dialog.criterion = v ?? widget.dialog.criterion),
+          ),
+          if (widget.dialog.criterion == Criterion.byBranch)
+            DropdownButtonFormField<ServiceBranch>(
+              key: const ValueKey('assign_branch'),
+              initialValue: widget.dialog.branch,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Род войск'),
+              items: ServiceBranch.values.map((b) => DropdownMenuItem(value: b, child: Text(b.label))).toList(),
+              onChanged: (v) => setState(() => widget.dialog.branch = v),
             ),
-            DropdownButtonFormField<Criterion>(
-              key: const ValueKey('assign_criterion'),
-              initialValue: widget.dialog.criterion,
-              decoration: const InputDecoration(labelText: 'Критерий'),
-              items: Criterion.values.map((c) => DropdownMenuItem(value: c, child: Text(c.label))).toList(),
-              onChanged: (v) => setState(() => widget.dialog.criterion = v ?? widget.dialog.criterion),
-            ),
-            if (widget.dialog.criterion == Criterion.byBranch)
-              DropdownButtonFormField<ServiceBranch>(
-                key: const ValueKey('assign_branch'),
-                initialValue: widget.dialog.branch,
-                decoration: const InputDecoration(labelText: 'Род войск'),
-                items: ServiceBranch.values.map((b) => DropdownMenuItem(value: b, child: Text(b.label))).toList(),
-                onChanged: (v) => setState(() => widget.dialog.branch = v),
-              ),
-            TextField(
-              key: const ValueKey('assign_order'),
-              controller: _orderCtrl,
-              decoration: const InputDecoration(labelText: 'Номер приказа'),
-              onChanged: (v) => widget.dialog.orderNumber = v,
-            ),
-          ],
-        ),
+          TextField(
+            key: const ValueKey('assign_order'),
+            controller: _orderCtrl,
+            decoration: const InputDecoration(labelText: 'Номер приказа'),
+            onChanged: (v) => widget.dialog.orderNumber = v,
+          ),
+        ],
       ),
       actions: [
         TextButton(
           key: const ValueKey('assign_cancel_assignment'),
+          style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
           onPressed: () => widget.dialog.cancelAssignment(widget.dialogContext),
           child: const Text('Отменить распределение'),
         ),

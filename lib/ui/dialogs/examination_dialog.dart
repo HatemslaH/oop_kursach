@@ -4,6 +4,7 @@ import 'package:oop_kursach/application/operation_result.dart';
 import 'package:oop_kursach/domain/enums/doctor_specialty.dart';
 import 'package:oop_kursach/domain/enums/fitness_category.dart';
 import 'package:oop_kursach/ui/widgets/operation_feedback.dart';
+import 'package:oop_kursach/ui/widgets/ui_layout.dart';
 
 /// Диалог осмотра (Ф7).
 class ExaminationDialog {
@@ -72,38 +73,35 @@ class _ExaminationDialogWidgetState extends State<_ExaminationDialogWidget> {
     return AlertDialog(
       key: const ValueKey('examination_dialog'),
       title: const Text('Осмотр призывника'),
-      content: SizedBox(
+      content: spacedDialogBody(
         width: 480,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DropdownButtonFormField<int>(
-              key: const ValueKey('exam_doctor'),
-              initialValue: widget.dialog.doctorId,
-              decoration: const InputDecoration(labelText: 'Врач'),
-              items: doctors
-                  .map((d) => DropdownMenuItem(value: d.id, child: Text('${d.fullName()} (${d.specialty.label})')))
-                  .toList(),
-              onChanged: (v) => setState(() => widget.dialog.doctorId = v),
-            ),
-            DropdownButtonFormField<FitnessCategory>(
-              key: const ValueKey('exam_fitness'),
-              initialValue: widget.dialog.fitness,
-              decoration: const InputDecoration(labelText: 'Частная категория'),
-              items: FitnessCategory.values
-                  .map((f) => DropdownMenuItem(value: f, child: Text(f.displayLetter)))
-                  .toList(),
-              onChanged: (v) => setState(() => widget.dialog.fitness = v),
-            ),
-            TextField(
-              key: const ValueKey('exam_conclusion'),
-              controller: _conclusionCtrl,
-              maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Заключение'),
-              onChanged: (v) => widget.dialog.conclusion = v,
-            ),
-          ],
-        ),
+        children: [
+          DropdownButtonFormField<int>(
+            key: const ValueKey('exam_doctor'),
+            initialValue: widget.dialog.doctorId,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Врач'),
+            items: doctors
+                .map((d) => DropdownMenuItem(value: d.id, child: Text('${d.fullName()} (${d.specialty.label})')))
+                .toList(),
+            onChanged: (v) => setState(() => widget.dialog.doctorId = v),
+          ),
+          DropdownButtonFormField<FitnessCategory>(
+            key: const ValueKey('exam_fitness'),
+            initialValue: widget.dialog.fitness,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Частная категория'),
+            items: FitnessCategory.values.map((f) => DropdownMenuItem(value: f, child: Text(f.displayLetter))).toList(),
+            onChanged: (v) => setState(() => widget.dialog.fitness = v),
+          ),
+          TextField(
+            key: const ValueKey('exam_conclusion'),
+            controller: _conclusionCtrl,
+            maxLines: 3,
+            decoration: const InputDecoration(labelText: 'Заключение', alignLabelWithHint: true),
+            onChanged: (v) => widget.dialog.conclusion = v,
+          ),
+        ],
       ),
       actions: [
         TextButton(

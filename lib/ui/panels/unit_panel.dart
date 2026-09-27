@@ -4,6 +4,7 @@ import 'package:oop_kursach/domain/entities/military_unit.dart';
 import 'package:oop_kursach/domain/entities/service_post.dart';
 import 'package:oop_kursach/domain/enums/service_branch.dart';
 import 'package:oop_kursach/ui/widgets/operation_feedback.dart';
+import 'package:oop_kursach/ui/widgets/ui_layout.dart';
 
 class UnitPanel extends StatefulWidget {
   const UnitPanel({super.key, required this.registry});
@@ -144,8 +145,7 @@ class UnitPanelState extends State<UnitPanel> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Воинская часть'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
+        content: spacedDialogBody(
           children: [
             TextField(
               key: const ValueKey('unit_number'),
@@ -157,9 +157,10 @@ class UnitPanelState extends State<UnitPanel> {
               controller: nameCtrl,
               decoration: const InputDecoration(labelText: 'Название'),
             ),
-            DropdownButton<ServiceBranch>(
-              value: selectedBranch,
+            DropdownButtonFormField<ServiceBranch>(
+              initialValue: selectedBranch,
               isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Род войск'),
               items: ServiceBranch.values.map((b) => DropdownMenuItem(value: b, child: Text(b.label))).toList(),
               onChanged: (v) => selectedBranch = v ?? selectedBranch,
             ),
@@ -193,38 +194,42 @@ class UnitPanelState extends State<UnitPanel> {
     var acceptsBLocal = acceptsB;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Место службы'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              key: const ValueKey('post_title'),
-              controller: titleCtrl,
-              decoration: const InputDecoration(labelText: 'Должность'),
-            ),
-            TextField(
-              key: const ValueKey('post_vus'),
-              controller: vusCtrl,
-              decoration: const InputDecoration(labelText: 'ВУС'),
-            ),
-            CheckboxListTile(
-              value: acceptsBLocal,
-              onChanged: (v) => acceptsBLocal = v ?? false,
-              title: const Text('Допуск категории Б'),
-            ),
-            TextField(
-              key: const ValueKey('post_slots'),
-              controller: slotsCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Число мест'),
-            ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: const Text('Место службы'),
+          content: spacedDialogBody(
+            children: [
+              TextField(
+                key: const ValueKey('post_title'),
+                controller: titleCtrl,
+                decoration: const InputDecoration(labelText: 'Должность'),
+              ),
+              TextField(
+                key: const ValueKey('post_vus'),
+                controller: vusCtrl,
+                decoration: const InputDecoration(labelText: 'ВУС'),
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                minTileHeight: 48,
+                value: acceptsBLocal,
+                onChanged: (v) => setLocal(() => acceptsBLocal = v ?? false),
+                title: const Text('Допуск категории Б'),
+                controlAffinity: ListTileControlAffinity.leading,
+              ),
+              TextField(
+                key: const ValueKey('post_slots'),
+                controller: slotsCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Число мест'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Отмена')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('OK')),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Отмена')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('OK')),
-        ],
       ),
     );
     if (ok == true) {
@@ -242,98 +247,98 @@ class UnitPanelState extends State<UnitPanel> {
   Widget build(BuildContext context) {
     final units = _units();
     final posts = selectedUnitId == null ? <ServicePost>[] : widget.registry.postsOf(selectedUnitId!);
+    final titleStyle = Theme.of(context).textTheme.titleLarge;
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Воинские части', style: Theme.of(context).textTheme.titleLarge),
-              Wrap(
-                spacing: 8,
-                children: [
-                  FilledButton(key: const ValueKey('units_add'), onPressed: add, child: const Text('Добавить')),
-                  FilledButton.tonal(
-                    key: const ValueKey('units_edit'),
-                    onPressed: selectedUnitId == null ? null : edit,
-                    child: const Text('Изменить'),
-                  ),
-                  FilledButton.tonal(
-                    key: const ValueKey('units_remove'),
-                    onPressed: selectedUnitId == null ? null : remove,
-                    child: const Text('Удалить'),
-                  ),
-                ],
+          child: SectionColumn(
+            title: 'Воинские части',
+            titleStyle: titleStyle,
+            actions: [
+              FilledButton.icon(
+                key: const ValueKey('units_add'),
+                onPressed: add,
+                icon: const Icon(Icons.add, size: 20),
+                label: const Text('Добавить'),
               ),
-              Expanded(
-                child: ListView.builder(
-                  key: const ValueKey('units_list'),
-                  itemCount: units.length,
-                  itemBuilder: (context, index) {
-                    final u = units[index];
-                    final selected = selectedUnitId == u.id;
-                    return ListTile(
-                      key: ValueKey('unit_${u.id}'),
-                      selected: selected,
-                      selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
-                      title: Text('${u.number} — ${u.name}'),
-                      subtitle: Text(u.branch.label),
-                      onTap: () => setState(() {
-                        selectedUnitId = u.id;
-                        selectedPostId = null;
-                      }),
-                    );
-                  },
-                ),
+              FilledButton.tonalIcon(
+                key: const ValueKey('units_edit'),
+                onPressed: selectedUnitId == null ? null : edit,
+                icon: const Icon(Icons.edit_outlined, size: 20),
+                label: const Text('Изменить'),
+              ),
+              FilledButton.tonalIcon(
+                key: const ValueKey('units_remove'),
+                onPressed: selectedUnitId == null ? null : remove,
+                icon: const Icon(Icons.delete_outline, size: 20),
+                label: const Text('Удалить'),
               ),
             ],
+            body: EntityListCard(
+              listKey: const ValueKey('units_list'),
+              itemCount: units.length,
+              emptyText: 'Нет частей',
+              itemBuilder: (context, index) {
+                final u = units[index];
+                final selected = selectedUnitId == u.id;
+                return ListTile(
+                  key: ValueKey('unit_${u.id}'),
+                  selected: selected,
+                  leading: const LeadingMark.icon(Icons.shield_outlined),
+                  title: Text('${u.number} — ${u.name}'),
+                  subtitle: Text(u.branch.label),
+                  onTap: () => setState(() {
+                    selectedUnitId = u.id;
+                    selectedPostId = null;
+                  }),
+                );
+              },
+            ),
           ),
         ),
-        const VerticalDivider(width: 1),
+        const SizedBox(width: 24),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Места службы', style: Theme.of(context).textTheme.titleLarge),
-              Wrap(
-                spacing: 8,
-                children: [
-                  FilledButton(
-                    key: const ValueKey('posts_add'),
-                    onPressed: selectedUnitId == null ? null : addPost,
-                    child: const Text('Добавить место'),
-                  ),
-                  FilledButton.tonal(
-                    key: const ValueKey('posts_edit'),
-                    onPressed: selectedPostId == null ? null : updatePost,
-                    child: const Text('Изменить'),
-                  ),
-                  FilledButton.tonal(
-                    key: const ValueKey('posts_remove'),
-                    onPressed: selectedPostId == null ? null : removePost,
-                    child: const Text('Удалить'),
-                  ),
-                ],
+          child: SectionColumn(
+            title: 'Места службы',
+            titleStyle: titleStyle,
+            actions: [
+              FilledButton.icon(
+                key: const ValueKey('posts_add'),
+                onPressed: selectedUnitId == null ? null : addPost,
+                icon: const Icon(Icons.add, size: 20),
+                label: const Text('Добавить место'),
               ),
-              Expanded(
-                child: ListView.builder(
-                  key: const ValueKey('posts_list'),
-                  itemCount: posts.length,
-                  itemBuilder: (context, index) {
-                    final p = posts[index];
-                    final selected = selectedPostId == p.id;
-                    return ListTile(
-                      key: ValueKey('post_${p.id}'),
-                      selected: selected,
-                      selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
-                      title: Text(p.postTitle),
-                      subtitle: Text('ВУС ${p.specialtyCode}, свободно ${p.openSlots()}/${p.slotCount}'),
-                      onTap: () => setState(() => selectedPostId = p.id),
-                    );
-                  },
-                ),
+              FilledButton.tonalIcon(
+                key: const ValueKey('posts_edit'),
+                onPressed: selectedPostId == null ? null : updatePost,
+                icon: const Icon(Icons.edit_outlined, size: 20),
+                label: const Text('Изменить'),
+              ),
+              FilledButton.tonalIcon(
+                key: const ValueKey('posts_remove'),
+                onPressed: selectedPostId == null ? null : removePost,
+                icon: const Icon(Icons.delete_outline, size: 20),
+                label: const Text('Удалить'),
               ),
             ],
+            body: EntityListCard(
+              listKey: const ValueKey('posts_list'),
+              itemCount: posts.length,
+              emptyText: selectedUnitId == null ? 'Выберите часть' : 'Нет мест',
+              itemBuilder: (context, index) {
+                final p = posts[index];
+                final selected = selectedPostId == p.id;
+                return ListTile(
+                  key: ValueKey('post_${p.id}'),
+                  selected: selected,
+                  leading: const LeadingMark.icon(Icons.work_outline),
+                  title: Text(p.postTitle),
+                  subtitle: Text('ВУС ${p.specialtyCode}, свободно ${p.openSlots()}/${p.slotCount}'),
+                  onTap: () => setState(() => selectedPostId = p.id),
+                );
+              },
+            ),
           ),
         ),
       ],
