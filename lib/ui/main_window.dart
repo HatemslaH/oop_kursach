@@ -40,8 +40,8 @@ class MainWindowState extends State<MainWindow> {
     _phoneCtrl.text = card.phone;
   }
 
-  void updateCard() {
-    showOperationResult(
+  Future<void> updateCard() async {
+    await showOperationResultDialog(
       context,
       widget.registry.updateCard(name: _nameCtrl.text, address: _addressCtrl.text, phone: _phoneCtrl.text),
     );
@@ -55,52 +55,52 @@ class MainWindowState extends State<MainWindow> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      key: const ValueKey('main_window'),
-      appBar: AppBar(title: const Text('Военкомат')),
-      body: Row(
-        children: [
-          NavigationRail(
-            key: const ValueKey('main_nav'),
-            selectedIndex: _section.index,
-            onDestinationSelected: (i) => setState(() => _section = _MainSection.values[i]),
-            labelType: NavigationRailLabelType.all,
-            destinations: const [
-              NavigationRailDestination(
-                icon: Icon(Icons.home, key: ValueKey('nav_card')),
-                label: Text('Карточка'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.people, key: ValueKey('nav_employees')),
-                label: Text('Сотрудники'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.medical_services, key: ValueKey('nav_doctors')),
-                label: Text('Врачи'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.person, key: ValueKey('nav_conscripts')),
-                label: Text('Призывники'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.shield, key: ValueKey('nav_units')),
-                label: Text('Части'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.assessment, key: ValueKey('nav_reports')),
-                label: Text('Отчёты'),
-              ),
-            ],
-          ),
-          const VerticalDivider(width: 1),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: _MainSectionBody(section: _section, registry: widget.registry, mainWindow: this),
+    key: const ValueKey('main_window'),
+    appBar: AppBar(title: const Text('Военкомат')),
+    body: Row(
+      children: [
+        NavigationRail(
+          key: const ValueKey('main_nav'),
+          selectedIndex: _section.index,
+          onDestinationSelected: (i) => setState(() => _section = _MainSection.values[i]),
+          labelType: NavigationRailLabelType.all,
+          destinations: const [
+            NavigationRailDestination(
+              icon: Icon(Icons.home, key: ValueKey('nav_card')),
+              label: Text('Карточка'),
             ),
+            NavigationRailDestination(
+              icon: Icon(Icons.people, key: ValueKey('nav_employees')),
+              label: Text('Сотрудники'),
+            ),
+            NavigationRailDestination(
+              icon: Icon(Icons.medical_services, key: ValueKey('nav_doctors')),
+              label: Text('Врачи'),
+            ),
+            NavigationRailDestination(
+              icon: Icon(Icons.person, key: ValueKey('nav_conscripts')),
+              label: Text('Призывники'),
+            ),
+            NavigationRailDestination(
+              icon: Icon(Icons.shield, key: ValueKey('nav_units')),
+              label: Text('Части'),
+            ),
+            NavigationRailDestination(
+              icon: Icon(Icons.assessment, key: ValueKey('nav_reports')),
+              label: Text('Отчёты'),
+            ),
+          ],
+        ),
+        const VerticalDivider(width: 1),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: _MainSectionBody(section: _section, registry: widget.registry, mainWindow: this),
           ),
-        ],
-      ),
-    );
+        ),
+      ],
+    ),
+  );
 }
 
 class _MainSectionBody extends StatelessWidget {
@@ -136,31 +136,27 @@ class _CommissariatCardForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Карточка военкомата', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 12),
-        TextField(
-          key: const ValueKey('card_name'),
-          controller: mainWindow._nameCtrl,
-          decoration: const InputDecoration(labelText: 'Название'),
-        ),
-        TextField(
-          key: const ValueKey('card_address'),
-          controller: mainWindow._addressCtrl,
-          decoration: const InputDecoration(labelText: 'Адрес'),
-        ),
-        TextField(
-          key: const ValueKey('card_phone'),
-          controller: mainWindow._phoneCtrl,
-          decoration: const InputDecoration(labelText: 'Телефон'),
-        ),
-        const SizedBox(height: 12),
-        FilledButton(
-          key: const ValueKey('card_save'),
-          onPressed: mainWindow.updateCard,
-          child: const Text('Сохранить'),
-        ),
-      ],
-    );
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text('Карточка военкомата', style: Theme.of(context).textTheme.headlineSmall),
+      const SizedBox(height: 12),
+      TextField(
+        key: const ValueKey('card_name'),
+        controller: mainWindow._nameCtrl,
+        decoration: const InputDecoration(labelText: 'Название'),
+      ),
+      TextField(
+        key: const ValueKey('card_address'),
+        controller: mainWindow._addressCtrl,
+        decoration: const InputDecoration(labelText: 'Адрес'),
+      ),
+      TextField(
+        key: const ValueKey('card_phone'),
+        controller: mainWindow._phoneCtrl,
+        decoration: const InputDecoration(labelText: 'Телефон'),
+      ),
+      const SizedBox(height: 12),
+      FilledButton(key: const ValueKey('card_save'), onPressed: mainWindow.updateCard, child: const Text('Сохранить')),
+    ],
+  );
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:oop_kursach/config/app_config.dart';
 import 'package:oop_kursach/data/app_bootstrap.dart';
+import 'package:oop_kursach/ui/app_theme.dart';
 import 'package:oop_kursach/ui/main_window.dart';
 
 Future<void> main() async {
@@ -23,7 +24,7 @@ class CommissariatApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Военкомат',
-    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.green.shade800), useMaterial3: true),
+    theme: commissariatTheme,
     home: MainWindow(registry: bootstrap.registry),
   );
 }

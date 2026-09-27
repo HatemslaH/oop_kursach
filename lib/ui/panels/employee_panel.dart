@@ -32,10 +32,10 @@ class EmployeePanelState extends State<EmployeePanel> {
       return;
     }
     final phone = await _pickPhone();
-    if (phone == null) {
+    if (phone == null || !mounted) {
       return;
     }
-    showOperationResult(
+    await showOperationResultDialog(
       context,
       widget.registry.addEmployee(
         lastName: person.lastName,
@@ -70,10 +70,10 @@ class EmployeePanelState extends State<EmployeePanel> {
       return;
     }
     final phone = await _pickPhone(initial: employee.phone);
-    if (phone == null) {
+    if (phone == null || !mounted) {
       return;
     }
-    showOperationResult(
+    await showOperationResultDialog(
       context,
       widget.registry.updateEmployee(
         id: employee.id,
@@ -92,7 +92,7 @@ class EmployeePanelState extends State<EmployeePanel> {
     if (selectedId == null) {
       return;
     }
-    showOperationResult(context, widget.registry.removeEmployee(selectedId!));
+    await showOperationResultDialog(context, widget.registry.removeEmployee(selectedId!));
     setState(() => selectedId = null);
   }
 

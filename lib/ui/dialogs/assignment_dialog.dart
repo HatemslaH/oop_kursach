@@ -27,7 +27,7 @@ class AssignmentDialog implements IObserver {
     ).whenComplete(() => close());
   }
 
-  void assign(BuildContext context) {
+  Future<void> assign(BuildContext context) async {
     final result = _registry.assign(
       conscriptId: _conscriptId,
       employeeId: employeeId ?? -1,
@@ -35,14 +35,14 @@ class AssignmentDialog implements IObserver {
       criterion: criterion,
       branch: branch,
     );
-    showOperationResult(context, result);
+    await showOperationResultDialog(context, result);
     if (result.success) {
       refresh();
     }
   }
 
-  void cancelAssignment(BuildContext context) {
-    showOperationResult(context, _registry.cancelAssignment(_conscriptId));
+  Future<void> cancelAssignment(BuildContext context) async {
+    await showOperationResultDialog(context, _registry.cancelAssignment(_conscriptId));
     refresh();
   }
 

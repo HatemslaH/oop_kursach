@@ -26,9 +26,9 @@ class ExaminationDialog {
     );
   }
 
-  void confirm(BuildContext context) {
+  Future<void> confirm(BuildContext context) async {
     if (doctorId == null || fitness == null || conclusion.trim().isEmpty) {
-      showOperationResult(context, OperationResult.fail('Заполните врача, категорию и заключение.'));
+      await showOperationResultDialog(context, OperationResult.fail('Заполните врача, категорию и заключение.'));
       return;
     }
     final result = _registry.registerExamination(
@@ -38,8 +38,8 @@ class ExaminationDialog {
       partialFitness: fitness!,
       conclusion: conclusion,
     );
-    showOperationResult(context, result);
-    if (result.success) {
+    await showOperationResultDialog(context, result);
+    if (result.success && context.mounted) {
       dismiss(context);
     }
   }

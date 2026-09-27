@@ -27,10 +27,10 @@ class DoctorPanelState extends State<DoctorPanel> {
       return;
     }
     final extra = await _pickSpecialtyAndPractice();
-    if (extra == null) {
+    if (extra == null || !mounted) {
       return;
     }
-    showOperationResult(
+    await showOperationResultDialog(
       context,
       widget.registry.addDoctor(
         lastName: person.lastName,
@@ -64,10 +64,10 @@ class DoctorPanelState extends State<DoctorPanel> {
       initialSpecialty: doctor.specialty,
       initialYears: doctor.yearsOfPractice,
     );
-    if (extra == null) {
+    if (extra == null || !mounted) {
       return;
     }
-    showOperationResult(
+    await showOperationResultDialog(
       context,
       widget.registry.updateDoctor(
         id: doctor.id,
@@ -86,7 +86,7 @@ class DoctorPanelState extends State<DoctorPanel> {
     if (selectedId == null) {
       return;
     }
-    showOperationResult(context, widget.registry.removeDoctor(selectedId!));
+    await showOperationResultDialog(context, widget.registry.removeDoctor(selectedId!));
     setState(() => selectedId = null);
   }
 

@@ -1,10 +1,9 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:oop_kursach/config/app_config.dart';
 import 'package:oop_kursach/data/app_bootstrap.dart';
+import 'package:oop_kursach/ui/app_theme.dart';
 import 'package:oop_kursach/ui/main_window.dart';
 
 import 'screenshot_helper.dart';
@@ -14,7 +13,10 @@ Future<AppBootstrap> bootJourneyApp({required String dbFile, bool seed = false})
 
 Widget journeyApp(AppBootstrap bootstrap) => RepaintBoundary(
   key: const ValueKey('screenshot_root'),
-  child: MaterialApp(home: MainWindow(registry: bootstrap.registry)),
+  child: MaterialApp(
+    theme: commissariatTheme,
+    home: MainWindow(registry: bootstrap.registry),
+  ),
 );
 
 void configureDesktopSurface(WidgetTester tester) {
@@ -34,18 +36,16 @@ Future<void> tapVisibleKey(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> dismissSnackBars(WidgetTester tester) async {
-  for (var i = 0; i < 12; i++) {
-    if (find.byType(SnackBar).evaluate().isEmpty) {
-      return;
-    }
-    await tester.pump(const Duration(milliseconds: 500));
-  }
+Future<void> pumpForOperationResultDialog(WidgetTester tester) async {
+  await tester.pumpAndSettle();
 }
 
-Future<void> pumpForSnackBar(WidgetTester tester) async {
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 500));
+Future<void> dismissOperationResultDialog(WidgetTester tester) async {
+  final ok = find.byKey(const ValueKey('operation_result_ok'));
+  if (ok.evaluate().isNotEmpty) {
+    await tester.tap(ok);
+    await tester.pumpAndSettle();
+  }
 }
 
 Future<void> shot(

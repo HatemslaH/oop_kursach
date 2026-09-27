@@ -48,10 +48,10 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
       return;
     }
     final extra = await _pickExtra();
-    if (extra == null) {
+    if (extra == null || !mounted) {
       return;
     }
-    showOperationResult(
+    await showOperationResultDialog(
       context,
       widget.registry.addConscript(
         lastName: person.lastName,
@@ -83,10 +83,10 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
       return;
     }
     final extra = await _pickExtra(address: c.address, education: c.education, specialtyCode: c.specialtyCode);
-    if (extra == null) {
+    if (extra == null || !mounted) {
       return;
     }
-    showOperationResult(
+    await showOperationResultDialog(
       context,
       widget.registry.updateConscript(
         id: c.id,
@@ -106,7 +106,7 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
     if (selectedId == null) {
       return;
     }
-    showOperationResult(context, widget.registry.removeConscript(selectedId!));
+    await showOperationResultDialog(context, widget.registry.removeConscript(selectedId!));
     setState(() => selectedId = null);
   }
 

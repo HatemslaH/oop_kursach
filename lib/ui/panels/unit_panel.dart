@@ -26,10 +26,10 @@ class UnitPanelState extends State<UnitPanel> {
 
   Future<void> add() async {
     final data = await _unitForm();
-    if (data == null) {
+    if (data == null || !mounted) {
       return;
     }
-    showOperationResult(
+    await showOperationResultDialog(
       context,
       widget.registry.addUnit(number: data.number, name: data.name, branch: data.branch, locality: data.locality),
     );
@@ -42,10 +42,10 @@ class UnitPanelState extends State<UnitPanel> {
       return;
     }
     final data = await _unitForm(number: unit.number, name: unit.name, branch: unit.branch, locality: unit.locality);
-    if (data == null) {
+    if (data == null || !mounted) {
       return;
     }
-    showOperationResult(
+    await showOperationResultDialog(
       context,
       widget.registry.updateUnit(
         id: unit.id,
@@ -62,7 +62,7 @@ class UnitPanelState extends State<UnitPanel> {
     if (selectedUnitId == null) {
       return;
     }
-    showOperationResult(context, widget.registry.removeUnit(selectedUnitId!));
+    await showOperationResultDialog(context, widget.registry.removeUnit(selectedUnitId!));
     setState(() {
       selectedUnitId = null;
       selectedPostId = null;
@@ -74,10 +74,10 @@ class UnitPanelState extends State<UnitPanel> {
       return;
     }
     final data = await _postForm();
-    if (data == null) {
+    if (data == null || !mounted) {
       return;
     }
-    showOperationResult(
+    await showOperationResultDialog(
       context,
       widget.registry.addPost(
         unitId: selectedUnitId!,
@@ -104,10 +104,10 @@ class UnitPanelState extends State<UnitPanel> {
       acceptsB: post.acceptsMinorLimits,
       slots: post.slotCount,
     );
-    if (data == null) {
+    if (data == null || !mounted) {
       return;
     }
-    showOperationResult(
+    await showOperationResultDialog(
       context,
       widget.registry.updatePost(
         id: post.id,
@@ -124,7 +124,7 @@ class UnitPanelState extends State<UnitPanel> {
     if (selectedPostId == null) {
       return;
     }
-    showOperationResult(context, widget.registry.removePost(selectedPostId!));
+    await showOperationResultDialog(context, widget.registry.removePost(selectedPostId!));
     setState(() => selectedPostId = null);
   }
 

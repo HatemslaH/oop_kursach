@@ -23,9 +23,10 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('card_phone')), '+7 (999) 000-11-22');
       await shot(tester, binding, '01_commissariat_card', '02_filled');
       await tester.tap(find.byKey(const ValueKey('card_save')));
-      await pumpForSnackBar(tester);
-      await shot(tester, binding, '01_commissariat_card', '03_saved_snackbar');
-      expect(find.textContaining('сохранена'), findsOneWidget);
+      await pumpForOperationResultDialog(tester);
+      await shot(tester, binding, '01_commissariat_card', '03_saved_dialog');
+      expect(find.text('Готово'), findsOneWidget);
+      await dismissOperationResultDialog(tester);
 
       // F2 — сотрудники
       await goToNav(tester, 'nav_employees');
@@ -38,8 +39,9 @@ void main() {
       await fillPersonDialog(tester, lastName: 'Рябов', firstName: 'Илья', middleName: 'Петрович');
       await pickStaffRole(tester, 'Инспектор');
       await pickPhone(tester, '+7 900 555-01-01');
-      await pumpForSnackBar(tester);
-      await shot(tester, binding, '02_employees', '03_after_add_snackbar');
+      await pumpForOperationResultDialog(tester);
+      await shot(tester, binding, '02_employees', '03_after_add_dialog');
+      await dismissOperationResultDialog(tester);
 
       await tester.tap(find.textContaining('Рябов'));
       await tester.pumpAndSettle();
@@ -53,21 +55,23 @@ void main() {
       await tester.pumpAndSettle();
       await pickStaffRole(tester, 'Делопроизводитель');
       await pickPhone(tester, '+7 900 555-01-02');
-      await pumpForSnackBar(tester);
-      await shot(tester, binding, '02_employees', '06_after_edit_snackbar');
+      await pumpForOperationResultDialog(tester);
+      await shot(tester, binding, '02_employees', '06_after_edit_dialog');
+      await dismissOperationResultDialog(tester);
 
       await tester.tap(find.byKey(const ValueKey('employees_add')));
       await tester.pumpAndSettle();
       await fillPersonDialog(tester, lastName: 'Удаляемый', firstName: 'Сотрудник');
       await pickStaffRole(tester, 'Делопроизводитель');
       await pickPhone(tester, '+7 900 000-00-00');
-      await tester.pumpAndSettle();
+      await dismissOperationResultDialog(tester);
       await tester.tap(find.textContaining('Удаляемый'));
       await tester.pumpAndSettle();
       await shot(tester, binding, '02_employees', '07_before_delete');
       await tester.tap(find.byKey(const ValueKey('employees_remove')));
-      await pumpForSnackBar(tester);
-      await shot(tester, binding, '02_employees', '08_after_delete_snackbar');
+      await pumpForOperationResultDialog(tester);
+      await shot(tester, binding, '02_employees', '08_after_delete_dialog');
+      await dismissOperationResultDialog(tester);
 
       // F3 — врачи
       await goToNav(tester, 'nav_doctors');
@@ -78,15 +82,16 @@ void main() {
       await fillPersonDialog(tester, lastName: 'Зайцев', firstName: 'Николай', middleName: 'Иванович');
       await tester.enterText(find.byKey(const ValueKey('field_years')), '10');
       await tapDialogOk(tester);
-      await pumpForSnackBar(tester);
-      await shot(tester, binding, '03_doctors', '03_after_add_snackbar');
+      await pumpForOperationResultDialog(tester);
+      await shot(tester, binding, '03_doctors', '03_after_add_dialog');
+      await dismissOperationResultDialog(tester);
 
       await tester.tap(find.byKey(const ValueKey('doctors_add')));
       await tester.pumpAndSettle();
       await fillPersonDialog(tester, lastName: 'Белова', firstName: 'Светлана');
       await tester.enterText(find.byKey(const ValueKey('field_years')), '8');
       await tapDialogOk(tester);
-      await tester.pumpAndSettle();
+      await dismissOperationResultDialog(tester);
 
       await tester.tap(find.textContaining('Зайцев'));
       await tester.pumpAndSettle();
@@ -96,8 +101,9 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('btn_dialog_ok')));
       await tester.pumpAndSettle();
       await tapDialogOk(tester);
-      await pumpForSnackBar(tester);
-      await shot(tester, binding, '03_doctors', '05_after_edit_snackbar');
+      await pumpForOperationResultDialog(tester);
+      await shot(tester, binding, '03_doctors', '05_after_edit_dialog');
+      await dismissOperationResultDialog(tester);
 
       // F4 — призывники
       await goToNav(tester, 'nav_conscripts');
@@ -109,8 +115,9 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('field_address')), 'г. Тестград, д. 1');
       await tester.enterText(find.byKey(const ValueKey('field_vus')), 'водитель');
       await tapDialogOk(tester);
-      await pumpForSnackBar(tester);
-      await shot(tester, binding, '04_conscripts', '03_after_add_snackbar');
+      await pumpForOperationResultDialog(tester);
+      await shot(tester, binding, '04_conscripts', '03_after_add_dialog');
+      await dismissOperationResultDialog(tester);
 
       await tester.tap(find.textContaining('Тестов'));
       await tester.pumpAndSettle();
@@ -120,8 +127,9 @@ void main() {
       await tester.pumpAndSettle();
       await shot(tester, binding, '04_conscripts', '04_edit_extra_form');
       await tapDialogOk(tester);
-      await pumpForSnackBar(tester);
-      await shot(tester, binding, '04_conscripts', '05_after_edit_snackbar');
+      await pumpForOperationResultDialog(tester);
+      await shot(tester, binding, '04_conscripts', '05_after_edit_dialog');
+      await dismissOperationResultDialog(tester);
 
       // F5–F6 — части и места
       await goToNav(tester, 'nav_units');
@@ -132,7 +140,8 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('unit_number')), '99001');
       await tester.enterText(find.byKey(const ValueKey('unit_name')), 'Часть тестовая');
       await tapDialogOk(tester);
-      await pumpForSnackBar(tester);
+      await pumpForOperationResultDialog(tester);
+      await dismissOperationResultDialog(tester);
       await shot(tester, binding, '05_units_posts', '03_after_unit_add');
 
       await tester.tap(find.textContaining('99001'));
@@ -144,7 +153,8 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('post_vus')), 'водитель');
       await tester.enterText(find.byKey(const ValueKey('post_slots')), '2');
       await tapDialogOk(tester);
-      await pumpForSnackBar(tester);
+      await pumpForOperationResultDialog(tester);
+      await dismissOperationResultDialog(tester);
       await shot(tester, binding, '05_units_posts', '05_after_post_add');
 
       await tester.tap(find.textContaining('Водитель'));
@@ -153,7 +163,8 @@ void main() {
       await tester.pumpAndSettle();
       await shot(tester, binding, '05_units_posts', '06_post_edit_form');
       await tapDialogOk(tester);
-      await pumpForSnackBar(tester);
+      await pumpForOperationResultDialog(tester);
+      await dismissOperationResultDialog(tester);
       await shot(tester, binding, '05_units_posts', '07_after_post_edit');
 
       // F7 — осмотр
@@ -166,35 +177,34 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('exam_conclusion')), 'Годен к службе по результатам осмотра.');
       await shot(tester, binding, '06_examination', '02_filled');
       await tester.tap(find.byKey(const ValueKey('exam_confirm')));
-      await pumpForSnackBar(tester);
-      await shot(tester, binding, '06_examination', '03_saved_snackbar');
+      await pumpForOperationResultDialog(tester);
+      await shot(tester, binding, '06_examination', '03_saved_dialog');
+      await dismissOperationResultDialog(tester);
 
       // F8 — категория на карточке
       await tapVisibleKey(tester, 'conscripts_card');
       await shot(tester, binding, '07_conscript_card', '01_category_visible');
       await tester.tap(find.text('Закрыть'));
       await tester.pumpAndSettle();
-      await dismissSnackBars(tester);
-
       // F9–F10 — распределение
       await tapVisibleKey(tester, 'conscripts_assign');
       await shot(tester, binding, '08_assignment', '01_dialog');
       await tester.enterText(find.byKey(const ValueKey('assign_order')), 'INT-001/2026');
       await shot(tester, binding, '08_assignment', '02_filled');
       await tester.tap(find.byKey(const ValueKey('assign_confirm')));
-      await pumpForSnackBar(tester);
-      await shot(tester, binding, '08_assignment', '03_success_snackbar');
-      await dismissSnackBars(tester);
+      await pumpForOperationResultDialog(tester);
+      await shot(tester, binding, '08_assignment', '03_success_dialog');
+      await dismissOperationResultDialog(tester);
 
       // F11 — отмена распределения (диалог распределения ещё открыт)
       expect(find.byKey(const ValueKey('assignment_dialog')), findsOneWidget);
       await shot(tester, binding, '09_cancel_assignment', '01_dialog_assigned');
       await tester.tap(find.byKey(const ValueKey('assign_cancel_assignment')));
-      await pumpForSnackBar(tester);
-      await shot(tester, binding, '09_cancel_assignment', '02_after_cancel');
+      await pumpForOperationResultDialog(tester);
+      await shot(tester, binding, '09_cancel_assignment', '02_after_cancel_dialog');
+      await dismissOperationResultDialog(tester);
       await tester.tap(find.text('Закрыть'));
       await tester.pumpAndSettle();
-      await dismissSnackBars(tester);
       await shot(tester, binding, '09_cancel_assignment', '03_list_after_cancel');
 
       // F12 — отказ осмотра без заключения
@@ -203,18 +213,18 @@ void main() {
       await fillPersonDialog(tester, lastName: 'Отказов', firstName: 'Осмотр');
       await tester.enterText(find.byKey(const ValueKey('field_address')), 'адрес');
       await tapDialogOk(tester);
-      await tester.pumpAndSettle();
+      await dismissOperationResultDialog(tester);
       await tester.tap(find.textContaining('Отказов'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('conscripts_exam')));
       await tester.pumpAndSettle();
       await shot(tester, binding, '10_rejections', '01_exam_empty');
       await tester.tap(find.byKey(const ValueKey('exam_confirm')));
-      await pumpForSnackBar(tester);
-      await shot(tester, binding, '10_rejections', '02_exam_rejected_snackbar');
+      await pumpForOperationResultDialog(tester);
+      await shot(tester, binding, '10_rejections', '02_exam_rejected_dialog');
+      await dismissOperationResultDialog(tester);
       await tester.tap(find.byKey(const ValueKey('exam_cancel')));
       await tester.pumpAndSettle();
-      await dismissSnackBars(tester);
 
       // F13 — отказ распределения без приказа
       await tester.tap(find.textContaining('Тестов'));
@@ -224,8 +234,9 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('assign_order')), '');
       await shot(tester, binding, '10_rejections', '03_assign_no_order');
       await tester.tap(find.byKey(const ValueKey('assign_confirm')));
-      await pumpForSnackBar(tester);
-      await shot(tester, binding, '10_rejections', '04_assign_rejected_snackbar');
+      await pumpForOperationResultDialog(tester);
+      await shot(tester, binding, '10_rejections', '04_assign_rejected_dialog');
+      await dismissOperationResultDialog(tester);
       await tester.tap(find.text('Закрыть'));
       await tester.pumpAndSettle();
 
@@ -257,25 +268,28 @@ void main() {
       await tester.pumpAndSettle();
       await shot(tester, binding, '12_delete_guards', '01_doctor_selected');
       await tester.tap(find.byKey(const ValueKey('doctors_remove')));
-      await pumpForSnackBar(tester);
-      await shot(tester, binding, '12_delete_guards', '02_doctor_guard_snackbar');
+      await pumpForOperationResultDialog(tester);
       expect(find.textContaining('осмотры'), findsOneWidget);
+      await shot(tester, binding, '12_delete_guards', '02_doctor_guard_dialog');
+      await dismissOperationResultDialog(tester);
 
       await goToNav(tester, 'nav_employees');
       await tester.tap(find.textContaining('Петров'));
       await tester.pumpAndSettle();
       await shot(tester, binding, '12_delete_guards', '03_employee_selected');
       await tester.tap(find.byKey(const ValueKey('employees_remove')));
-      await pumpForSnackBar(tester);
-      await shot(tester, binding, '12_delete_guards', '04_employee_guard_snackbar');
+      await pumpForOperationResultDialog(tester);
+      await shot(tester, binding, '12_delete_guards', '04_employee_guard_dialog');
+      await dismissOperationResultDialog(tester);
 
       await goToNav(tester, 'nav_conscripts');
       await tester.tap(find.textContaining('Иванов'));
       await tester.pumpAndSettle();
       await shot(tester, binding, '12_delete_guards', '05_conscript_selected');
       await tester.tap(find.byKey(const ValueKey('conscripts_remove')));
-      await pumpForSnackBar(tester);
-      await shot(tester, binding, '12_delete_guards', '06_conscript_guard_snackbar');
+      await pumpForOperationResultDialog(tester);
+      await shot(tester, binding, '12_delete_guards', '06_conscript_guard_dialog');
+      await dismissOperationResultDialog(tester);
 
       await goToNav(tester, 'nav_units');
       final groundUnit = bootstrap.registry.listUnits().firstWhere((u) => u.number == '12345');
@@ -284,9 +298,9 @@ void main() {
       await tester.pumpAndSettle();
       await shot(tester, binding, '12_delete_guards', '07_unit_selected');
       await tapVisibleKey(tester, 'units_remove');
-      await pumpForSnackBar(tester);
-      await shot(tester, binding, '12_delete_guards', '08_unit_guard_snackbar');
-      await dismissSnackBars(tester);
+      await pumpForOperationResultDialog(tester);
+      await shot(tester, binding, '12_delete_guards', '08_unit_guard_dialog');
+      await dismissOperationResultDialog(tester);
 
       await tester.tap(find.text('${groundUnit.number} — ${groundUnit.name}'));
       await tester.pumpAndSettle();
@@ -299,8 +313,9 @@ void main() {
       await tester.pumpAndSettle();
       await shot(tester, binding, '12_delete_guards', '09_post_selected');
       await tapVisibleKey(tester, 'posts_remove');
-      await pumpForSnackBar(tester);
-      await shot(tester, binding, '12_delete_guards', '10_post_guard_snackbar');
+      await pumpForOperationResultDialog(tester);
+      await shot(tester, binding, '12_delete_guards', '10_post_guard_dialog');
+      await dismissOperationResultDialog(tester);
     } finally {
       await bootstrap.dispose();
     }
