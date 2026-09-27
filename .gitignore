@@ -38,6 +38,11 @@ build/
 # Env config
 .env
 .env.*
+!.env.example
+
+# Локальная БД и скриншоты тестов
+.data/
+artifacts/screenshots/
 
 # Android local SDK paths (machine-specific)
 **/android/local.properties

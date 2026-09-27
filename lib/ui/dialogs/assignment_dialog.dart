@@ -1,0 +1,159 @@
+import 'package:flutter/material.dart';
+import 'package:oop_kursach/application/commissariat_registry.dart';
+import 'package:oop_kursach/application/i_observer.dart';
+import 'package:oop_kursach/domain/enums/conscript_status.dart';
+import 'package:oop_kursach/domain/enums/criterion.dart';
+import 'package:oop_kursach/domain/enums/fitness_category.dart';
+import 'package:oop_kursach/domain/enums/service_branch.dart';
+import 'package:oop_kursach/ui/widgets/operation_feedback.dart';
+
+class AssignmentDialog implements IObserver {
+  AssignmentDialog({required this._registry, required this._conscriptId});
+
+  final CommissariatRegistry _registry;
+  final int _conscriptId;
+
+  int? employeeId;
+  Criterion criterion = Criterion.byOpenSlots;
+  ServiceBranch? branch;
+  String orderNumber = '';
+
+  Future<void> open(BuildContext context) {
+    _registry.subscribe(this);
+    employeeId ??= _registry.listEmployees().firstOrNull?.id;
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => _AssignmentDialogWidget(dialog: this, dialogContext: dialogContext),
+    ).whenComplete(() => close());
+  }
+
+  void assign(BuildContext context) {
+    final result = _registry.assign(
+      conscriptId: _conscriptId,
+      employeeId: employeeId ?? -1,
+      orderNumber: orderNumber,
+      criterion: criterion,
+      branch: branch,
+    );
+    showOperationResult(context, result);
+    if (result.success) {
+      refresh();
+    }
+  }
+
+  void cancelAssignment(BuildContext context) {
+    showOperationResult(context, _registry.cancelAssignment(_conscriptId));
+    refresh();
+  }
+
+  @override
+  void refresh() {
+    _onRefresh?.call();
+  }
+
+  void close() {
+    _registry.unsubscribe(this);
+  }
+
+  VoidCallback? _onRefresh;
+}
+
+class _AssignmentDialogWidget extends StatefulWidget {
+  const _AssignmentDialogWidget({required this.dialog, required this.dialogContext});
+
+  final AssignmentDialog dialog;
+  final BuildContext dialogContext;
+
+  @override
+  State<_AssignmentDialogWidget> createState() => _AssignmentDialogWidgetState();
+}
+
+class _AssignmentDialogWidgetState extends State<_AssignmentDialogWidget> {
+  late final TextEditingController _orderCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.dialog._onRefresh = () => setState(() {});
+    _orderCtrl = TextEditingController(text: widget.dialog.orderNumber);
+  }
+
+  @override
+  void dispose() {
+    widget.dialog._onRefresh = null;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final conscript = widget.dialog._registry.listConscripts().firstWhere((c) => c.id == widget.dialog._conscriptId);
+    final employees = widget.dialog._registry.listEmployees();
+    return AlertDialog(
+      key: const ValueKey('assignment_dialog'),
+      title: Text('Распределение: ${conscript.fullName()}'),
+      content: SizedBox(
+        width: 480,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Категория: ${conscript.fitness?.displayLetter ?? '—'}'),
+            Text('Статус: ${conscript.status.label}'),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<int>(
+              key: const ValueKey('assign_employee'),
+              initialValue: widget.dialog.employeeId,
+              decoration: const InputDecoration(labelText: 'Сотрудник'),
+              items: employees.map((e) => DropdownMenuItem(value: e.id, child: Text(e.fullName()))).toList(),
+              onChanged: (v) => setState(() => widget.dialog.employeeId = v),
+            ),
+            DropdownButtonFormField<Criterion>(
+              key: const ValueKey('assign_criterion'),
+              initialValue: widget.dialog.criterion,
+              decoration: const InputDecoration(labelText: 'Критерий'),
+              items: Criterion.values.map((c) => DropdownMenuItem(value: c, child: Text(c.label))).toList(),
+              onChanged: (v) => setState(() => widget.dialog.criterion = v ?? widget.dialog.criterion),
+            ),
+            if (widget.dialog.criterion == Criterion.byBranch)
+              DropdownButtonFormField<ServiceBranch>(
+                key: const ValueKey('assign_branch'),
+                initialValue: widget.dialog.branch,
+                decoration: const InputDecoration(labelText: 'Род войск'),
+                items: ServiceBranch.values.map((b) => DropdownMenuItem(value: b, child: Text(b.label))).toList(),
+                onChanged: (v) => setState(() => widget.dialog.branch = v),
+              ),
+            TextField(
+              key: const ValueKey('assign_order'),
+              controller: _orderCtrl,
+              decoration: const InputDecoration(labelText: 'Номер приказа'),
+              onChanged: (v) => widget.dialog.orderNumber = v,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('assign_cancel_assignment'),
+          onPressed: () => widget.dialog.cancelAssignment(widget.dialogContext),
+          child: const Text('Отменить распределение'),
+        ),
+        TextButton(onPressed: () => Navigator.pop(widget.dialogContext), child: const Text('Закрыть')),
+        FilledButton(
+          key: const ValueKey('assign_confirm'),
+          onPressed: () => widget.dialog.assign(widget.dialogContext),
+          child: const Text('Распределить'),
+        ),
+      ],
+    );
+  }
+}
+
+extension _FirstOrNull<E> on Iterable<E> {
+  E? get firstOrNull {
+    final it = iterator;
+    if (it.moveNext()) {
+      return it.current;
+    }
+    return null;
+  }
+}
