@@ -311,7 +311,7 @@ class UnitPanelState extends State<UnitPanel> {
       ],
       body: EntityListCard(
         listKey: const ValueKey('units_list'),
-        itemCount: units.length,
+        ids: units.map((item) => item.id).toList(),
         emptyText: 'Добавьте воинскую часть',
         itemBuilder: (context, index) {
           final u = units[index];
@@ -319,7 +319,7 @@ class UnitPanelState extends State<UnitPanel> {
           return ListTile(
             key: ValueKey('unit_${u.id}'),
             selected: selected,
-            trailing: selected ? const Icon(Icons.check_circle) : null,
+            trailing: SelectionMark(selected),
             leading: const LeadingMark.icon(Icons.shield_outlined),
             title: Text('${u.number} — ${u.name}'),
             subtitle: Text([u.branch.label, if (u.locality.isNotEmpty) u.locality].join(' · ')),
@@ -354,23 +354,26 @@ class UnitPanelState extends State<UnitPanel> {
           label: const Text('Удалить'),
         ),
       ],
-      body: EntityListCard(
-        listKey: const ValueKey('posts_list'),
-        itemCount: posts.length,
-        emptyText: selectedUnitId == null ? 'Выберите воинскую часть' : 'Добавьте место службы',
-        itemBuilder: (context, index) {
-          final p = posts[index];
-          final selected = selectedPostId == p.id;
-          return ListTile(
-            key: ValueKey('post_${p.id}'),
-            selected: selected,
-            trailing: selected ? const Icon(Icons.check_circle) : null,
-            leading: const LeadingMark.icon(Icons.work_outline),
-            title: Text(p.postTitle),
-            subtitle: Text('ВУС ${p.specialtyCode}, свободно ${p.openSlots()}/${p.slotCount}'),
-            onTap: () => setState(() => selectedPostId = p.id),
-          );
-        },
+      body: PanelTransition(
+        child: EntityListCard(
+          key: ValueKey(selectedUnitId),
+          listKey: const ValueKey('posts_list'),
+          ids: posts.map((item) => item.id).toList(),
+          emptyText: selectedUnitId == null ? 'Выберите воинскую часть' : 'Добавьте место службы',
+          itemBuilder: (context, index) {
+            final p = posts[index];
+            final selected = selectedPostId == p.id;
+            return ListTile(
+              key: ValueKey('post_${p.id}'),
+              selected: selected,
+              trailing: SelectionMark(selected),
+              leading: const LeadingMark.icon(Icons.work_outline),
+              title: Text(p.postTitle),
+              subtitle: Text('ВУС ${p.specialtyCode}, свободно ${p.openSlots()}/${p.slotCount}'),
+              onTap: () => setState(() => selectedPostId = p.id),
+            );
+          },
+        ),
       ),
     );
     return LayoutBuilder(

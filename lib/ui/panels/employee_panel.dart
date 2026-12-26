@@ -138,7 +138,7 @@ class EmployeePanelState extends State<EmployeePanel> {
       ],
       body: EntityListCard(
         listKey: const ValueKey('employees_list'),
-        itemCount: items.length,
+        ids: items.map((item) => item.id).toList(),
         emptyText: all.isEmpty ? 'Добавьте первого сотрудника' : 'Ничего не найдено. Измените запрос.',
         itemBuilder: (context, index) {
           final e = items[index];
@@ -146,7 +146,7 @@ class EmployeePanelState extends State<EmployeePanel> {
           return ListTile(
             key: ValueKey('employee_${e.id}'),
             selected: selected,
-            trailing: selected ? const Icon(Icons.check_circle) : null,
+            trailing: SelectionMark(selected),
             leading: LeadingMark.letter(nameInitial(e.fullName())),
             title: Text(e.fullName()),
             subtitle: Text([e.role.label, if (e.phone.isNotEmpty) e.phone].join(' · ')),

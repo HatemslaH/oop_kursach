@@ -23,8 +23,9 @@ void main() {
 
   for (final size in [const Size(480, 360), const Size(640, 480), const Size(820, 540), const Size(1152, 700)]) {
     testWidgets('разделы доступны в окне $size', (tester) async {
-      await tester.binding.setSurfaceSize(size);
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
           theme: commissariatTheme,

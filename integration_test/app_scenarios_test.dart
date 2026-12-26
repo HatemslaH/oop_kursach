@@ -326,4 +326,33 @@ void main() {
       await bootstrap.dispose();
     }
   });
+
+  testWidgets('Тёмная тема, свёрнутое меню и смена отчёта', (tester) async {
+    configureDesktopSurface(tester);
+    final bootstrap = await bootJourneyApp(dbFile: '.data/integration_theme.db', seed: true);
+    try {
+      await tester.pumpWidget(journeyApp(bootstrap));
+      await tester.pumpAndSettle();
+      await tapVisibleKey(tester, 'toggle_theme');
+      final window = find.byKey(const ValueKey('main_window'));
+      expect(Theme.of(tester.element(window)).brightness, Brightness.dark);
+      await goToNav(tester, 'nav_conscripts');
+      await shot(tester, binding, '13_appearance', '01_dark');
+      await tapVisibleKey(tester, 'toggle_sidebar');
+      await goToNav(tester, 'nav_units');
+      await tester.tap(find.textContaining('12345'));
+      await tester.pumpAndSettle();
+      await shot(tester, binding, '13_appearance', '02_units');
+      await goToNav(tester, 'nav_reports');
+      await tapVisibleKey(tester, 'report_occupancy');
+      expect(find.byKey(const ValueKey('report_occupancy_list')), findsOneWidget);
+      await shot(tester, binding, '13_appearance', '03_occupancy');
+      await tapVisibleKey(tester, 'toggle_theme');
+      expect(Theme.of(tester.element(window)).brightness, Brightness.light);
+      await tapVisibleKey(tester, 'toggle_sidebar');
+      await shot(tester, binding, '13_appearance', '04_light');
+    } finally {
+      await bootstrap.dispose();
+    }
+  });
 }

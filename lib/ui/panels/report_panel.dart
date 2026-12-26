@@ -56,48 +56,109 @@ class ReportPanelState extends State<ReportPanel> implements IObserver {
   Widget build(BuildContext context) => SectionColumn(
     title: 'Отчёты',
     actions: [
-      FilledButton.tonalIcon(
-        key: const ValueKey('report_unassigned'),
-        style: _kind == _ReportKind.unassigned
-            ? FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Theme.of(context).colorScheme.onPrimary,
-              )
-            : null,
-        onPressed: showUnassigned,
-        icon: const Icon(Icons.person_search_outlined, size: 20),
-        label: const Text('Годные нераспределённые'),
-      ),
-      FilledButton.tonalIcon(
-        key: const ValueKey('report_occupancy'),
-        style: _kind == _ReportKind.occupancy
-            ? FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Theme.of(context).colorScheme.onPrimary,
-              )
-            : null,
-        onPressed: showOccupancy,
-        icon: const Icon(Icons.event_seat_outlined, size: 20),
-        label: const Text('Заполненность мест'),
-      ),
-      FilledButton.tonalIcon(
-        key: const ValueKey('report_card'),
-        style: _kind == _ReportKind.card
-            ? FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Theme.of(context).colorScheme.onPrimary,
-              )
-            : null,
-        onPressed: widget.registry.listConscripts().isEmpty
-            ? null
-            : () => showCard(_cardConscriptId ?? widget.registry.listConscripts().first.id),
-        icon: const Icon(Icons.badge_outlined, size: 20),
-        label: const Text('Карточка призывника'),
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final scheme = Theme.of(context).colorScheme;
+          final small = constraints.maxWidth < 720;
+          final first = widget.registry.listConscripts().firstOrNull;
+          return ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 780),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: scheme.surface,
+                border: Border.all(color: scheme.outlineVariant),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: AnimatedAlign(
+                        alignment: Alignment(_kind.index - 1.0, 0),
+                        curve: Curves.easeInOutCubic,
+                        duration: motionDuration(context, 230),
+                        child: FractionallySizedBox(
+                          widthFactor: 1 / _ReportKind.values.length,
+                          heightFactor: 1,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: scheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SegmentedButton<_ReportKind>(
+                      expandedInsets: EdgeInsets.zero,
+                      selected: {_kind},
+                      style: SegmentedButton.styleFrom(
+                        selectedBackgroundColor: Colors.transparent,
+                        selectedForegroundColor: scheme.onPrimaryContainer,
+                        backgroundColor: Colors.transparent,
+                        foregroundColor: scheme.onSurfaceVariant,
+                        side: BorderSide.none,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        minimumSize: const Size(0, 48),
+                        padding: EdgeInsets.symmetric(horizontal: small ? 4 : 8),
+                      ),
+                      showSelectedIcon: !small,
+                      segments: [
+                        ButtonSegment(
+                          value: _ReportKind.unassigned,
+                          tooltip: 'Годные без распределения',
+                          label: Text(
+                            small ? 'Годные' : 'Годные без распределения',
+                            key: const ValueKey('report_unassigned'),
+                          ),
+                        ),
+                        ButtonSegment(
+                          value: _ReportKind.occupancy,
+                          tooltip: 'Заполненность мест',
+                          label: Text(small ? 'Места' : 'Заполненность мест', key: const ValueKey('report_occupancy')),
+                        ),
+                        ButtonSegment(
+                          value: _ReportKind.card,
+                          enabled: first != null,
+                          tooltip: first == null ? 'Сначала добавьте призывника' : 'Карточка призывника',
+                          label: Text(small ? 'Карточка' : 'Карточка призывника', key: const ValueKey('report_card')),
+                        ),
+                      ],
+                      onSelectionChanged: (selection) {
+                        switch (selection.single) {
+                          case _ReportKind.unassigned:
+                            showUnassigned();
+                          case _ReportKind.occupancy:
+                            showOccupancy();
+                          case _ReportKind.card:
+                            if (first != null) {
+                              showCard(_cardConscriptId ?? first.id);
+                            }
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     ],
     body: Card(
       clipBehavior: Clip.antiAlias,
-      child: _ReportBody(onSelect: showCard, kind: _kind, registry: widget.registry, cardConscriptId: _cardConscriptId),
+      child: PanelTransition(
+        child: KeyedSubtree(
+          key: ValueKey(_kind),
+          child: _ReportBody(
+            onSelect: showCard,
+            kind: _kind,
+            registry: widget.registry,
+            cardConscriptId: _cardConscriptId,
+          ),
+        ),
+      ),
     ),
   );
 }

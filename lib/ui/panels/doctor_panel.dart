@@ -136,7 +136,7 @@ class DoctorPanelState extends State<DoctorPanel> {
       ],
       body: EntityListCard(
         listKey: const ValueKey('doctors_list'),
-        itemCount: items.length,
+        ids: items.map((item) => item.id).toList(),
         emptyText: all.isEmpty ? 'Добавьте первого врача' : 'Ничего не найдено. Измените запрос.',
         itemBuilder: (context, index) {
           final d = items[index];
@@ -144,7 +144,7 @@ class DoctorPanelState extends State<DoctorPanel> {
           return ListTile(
             key: ValueKey('doctor_${d.id}'),
             selected: selected,
-            trailing: selected ? const Icon(Icons.check_circle) : null,
+            trailing: SelectionMark(selected),
             leading: LeadingMark.letter(nameInitial(d.fullName())),
             title: Text(d.fullName()),
             subtitle: Text('${d.specialty.label}, стаж ${d.yearsOfPractice} лет'),

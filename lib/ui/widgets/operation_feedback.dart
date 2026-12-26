@@ -14,7 +14,7 @@ Future<void> showOperationFeedback(BuildContext context, OperationResult result)
           showCloseIcon: true,
           content: Row(
             children: [
-              const Icon(Icons.check_circle_outline, color: Colors.white),
+              Icon(Icons.check_circle_outline, color: scheme.onInverseSurface),
               const SizedBox(width: 12),
               Expanded(child: Text(result.message)),
             ],
@@ -52,7 +52,10 @@ Future<bool> confirmRemoval(BuildContext context, String name) async =>
           TextButton(autofocus: true, onPressed: () => Navigator.pop(context, false), child: const Text('Отмена')),
           FilledButton(
             key: const ValueKey('confirm_remove'),
-            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Удалить'),
           ),

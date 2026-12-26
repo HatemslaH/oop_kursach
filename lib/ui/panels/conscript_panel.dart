@@ -220,7 +220,7 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
       ],
       body: EntityListCard(
         listKey: const ValueKey('conscripts_list'),
-        itemCount: items.length,
+        ids: items.map((item) => item.id).toList(),
         emptyText: all.isEmpty ? 'Добавьте первого призывника' : 'Ничего не найдено. Измените запрос.',
         itemBuilder: (context, index) {
           final c = items[index];
@@ -228,7 +228,7 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
           return ListTile(
             key: ValueKey('conscript_${c.id}'),
             selected: selected,
-            trailing: selected ? const Icon(Icons.check_circle) : null,
+            trailing: SelectionMark(selected),
             leading: LeadingMark.letter(nameInitial(c.fullName())),
             title: Text(c.fullName()),
             subtitle: Text(

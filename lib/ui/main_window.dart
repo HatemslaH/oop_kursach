@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oop_kursach/application/commissariat_registry.dart';
+import 'package:oop_kursach/ui/app_theme.dart';
 import 'package:oop_kursach/ui/panels/conscript_panel.dart';
 import 'package:oop_kursach/ui/panels/doctor_panel.dart';
 import 'package:oop_kursach/ui/panels/employee_panel.dart';
@@ -8,7 +9,18 @@ import 'package:oop_kursach/ui/panels/unit_panel.dart';
 import 'package:oop_kursach/ui/widgets/operation_feedback.dart';
 import 'package:oop_kursach/ui/widgets/ui_layout.dart';
 
-enum _MainSection { card, employees, doctors, conscripts, units, reports }
+enum _MainSection {
+  card(Icons.home_outlined, 'Карточка'),
+  employees(Icons.people_outline, 'Сотрудники'),
+  doctors(Icons.medical_services_outlined, 'Врачи'),
+  conscripts(Icons.person_outline, 'Призывники'),
+  units(Icons.shield_outlined, 'Части'),
+  reports(Icons.assessment_outlined, 'Отчёты');
+
+  const _MainSection(this.icon, this.label);
+  final IconData icon;
+  final String label;
+}
 
 /// Главное окно приложения.
 class MainWindow extends StatefulWidget {
@@ -70,119 +82,275 @@ class MainWindowState extends State<MainWindow> {
     super.dispose();
   }
 
+  bool _dark = false;
+  bool _collapsed = false;
+  bool _overlayOpen = false;
+
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 980;
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      key: const ValueKey('main_window'),
-      body: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: compact ? 68 : 216,
-            child: Material(
-              color: scheme.surface,
-              child: SingleChildScrollView(
-                key: const ValueKey('main_nav'),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        SizedBox.square(
-                          dimension: 48,
-                          child: Icon(Icons.account_balance_rounded, color: scheme.primary, size: 28),
-                        ),
-                        if (!compact)
-                          const Expanded(
-                            child: Text('Военкомат', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    for (final section in _MainSection.values)
-                      _Destination(
-                        section: section,
-                        compact: compact,
-                        selected: section == _section,
-                        onTap: () => setState(() => _section = section),
-                      ),
-                  ],
+    final narrow = MediaQuery.sizeOf(context).width < 980;
+    final collapsed = narrow ? !_overlayOpen : _collapsed;
+    final duration = motionDuration(context, 260);
+    return AnimatedTheme(
+      data: _dark ? commissariatDarkTheme : commissariatTheme,
+      duration: motionDuration(context, 320),
+      curve: Curves.easeInOutCubic,
+      child: Scaffold(
+        key: const ValueKey('main_window'),
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            AnimatedPadding(
+              duration: duration,
+              curve: Curves.easeInOutCubic,
+              padding: EdgeInsets.only(left: narrow || collapsed ? 69 : 217),
+              child: Padding(
+                padding: narrow ? const EdgeInsets.all(12) : pagePadding,
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey(_section),
+                  tween: Tween(begin: 0.0, end: 1),
+                  duration: motionDuration(context, 200),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, child) => Opacity(
+                    opacity: 0.65 + 0.35 * value,
+                    child: Transform.translate(offset: Offset(0, 8 * (1 - value)), child: child),
+                  ),
+                  child: _MainSectionBody(section: _section, registry: widget.registry, mainWindow: this),
                 ),
               ),
             ),
-          ),
-          const VerticalDivider(width: 1),
-          Expanded(
-            child: Padding(
-              padding: compact ? const EdgeInsets.all(12) : pagePadding,
-              child: TweenAnimationBuilder<double>(
-                key: ValueKey(_section),
-                tween: Tween(begin: MediaQuery.disableAnimationsOf(context) ? 1.0 : 0.0, end: 1),
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOutCubic,
-                builder: (context, value, child) => Opacity(
-                  opacity: 0.65 + 0.35 * value,
-                  child: Transform.translate(offset: Offset(0, 6 * (1 - value)), child: child),
+            ExcludeSemantics(
+              excluding: !(narrow && _overlayOpen),
+              child: IgnorePointer(
+                ignoring: !(narrow && _overlayOpen),
+                child: AnimatedOpacity(
+                  duration: duration,
+                  opacity: narrow && _overlayOpen ? 1 : 0,
+                  child: ModalBarrier(
+                    color: Colors.black38,
+                    dismissible: true,
+                    semanticsLabel: 'Закрыть меню',
+                    onDismiss: () => setState(() => _overlayOpen = false),
+                  ),
                 ),
-                child: _MainSectionBody(section: _section, registry: widget.registry, mainWindow: this),
               ),
             ),
-          ),
-        ],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: AnimatedContainer(
+                duration: duration,
+                curve: Curves.easeInOutCubic,
+                width: collapsed ? 69 : 217,
+                child: _Sidebar(
+                  section: _section,
+                  collapsed: collapsed,
+                  dark: _dark,
+                  onTheme: () => setState(() => _dark = !_dark),
+                  onToggle: () => setState(() {
+                    if (narrow) {
+                      _overlayOpen = !_overlayOpen;
+                    } else {
+                      _collapsed = !_collapsed;
+                    }
+                  }),
+                  onSelect: (section) => setState(() {
+                    _section = section;
+                    _overlayOpen = false;
+                  }),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _Destination extends StatelessWidget {
-  const _Destination({required this.section, required this.compact, required this.selected, required this.onTap});
+class _Sidebar extends StatelessWidget {
+  const _Sidebar({
+    required this.section,
+    required this.collapsed,
+    required this.dark,
+    required this.onTheme,
+    required this.onToggle,
+    required this.onSelect,
+  });
   final _MainSection section;
-  final bool compact, selected;
-  final VoidCallback onTap;
+  final bool collapsed, dark;
+  final VoidCallback onTheme, onToggle;
+  final ValueChanged<_MainSection> onSelect;
 
   @override
   Widget build(BuildContext context) {
-    final (icon, label) = switch (section) {
-      _MainSection.card => (Icons.home_outlined, 'Карточка'),
-      _MainSection.employees => (Icons.people_outline, 'Сотрудники'),
-      _MainSection.doctors => (Icons.medical_services_outlined, 'Врачи'),
-      _MainSection.conscripts => (Icons.person_outline, 'Призывники'),
-      _MainSection.units => (Icons.shield_outlined, 'Части'),
-      _MainSection.reports => (Icons.assessment_outlined, 'Отчёты'),
-    };
+    final scheme = Theme.of(context).colorScheme;
+    final duration = motionDuration(context, 220);
+    final short = MediaQuery.sizeOf(context).height < 530;
+    return Material(
+      color: scheme.surface,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(right: BorderSide(color: scheme.outlineVariant)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 8, 11, 8),
+          child: Column(
+            children: [
+              if (!short) ...[
+                Row(
+                  children: [
+                    SizedBox.square(
+                      dimension: 48,
+                      child: Icon(Icons.account_balance_rounded, color: scheme.primary, size: 28),
+                    ),
+                    const Expanded(
+                      child: Text(
+                        'Военкомат',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.clip,
+                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
+              Expanded(
+                child: SingleChildScrollView(
+                  key: const ValueKey('main_nav'),
+                  child: Stack(
+                    children: [
+                      AnimatedPositioned(
+                        key: const ValueKey('nav_indicator'),
+                        top: section.index * 52.0,
+                        left: 0,
+                        right: 0,
+                        height: 48,
+                        duration: duration,
+                        curve: Curves.easeInOutCubic,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: scheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                      Column(
+                        children: [
+                          for (final item in _MainSection.values)
+                            _SidebarAction(
+                              key: ValueKey('nav_${item.name}'),
+                              label: item.label,
+                              collapsed: collapsed,
+                              icon: AnimatedScale(
+                                duration: duration,
+                                curve: Curves.easeOutBack,
+                                scale: item == section ? 1.13 : 1,
+                                child: Icon(item.icon),
+                              ),
+                              selected: item == section,
+                              onTap: () => onSelect(item),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const Divider(height: 16),
+              _SidebarAction(
+                key: const ValueKey('toggle_theme'),
+                label: dark ? 'Светлая тема' : 'Тёмная тема',
+                collapsed: collapsed,
+                onTap: onTheme,
+                icon: AnimatedSwitcher(
+                  duration: duration,
+                  transitionBuilder: (child, animation) => RotationTransition(
+                    turns: Tween(begin: -0.25, end: 0.0).animate(animation),
+                    child: FadeTransition(opacity: animation, child: child),
+                  ),
+                  child: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, key: ValueKey(dark)),
+                ),
+              ),
+              _SidebarAction(
+                key: const ValueKey('toggle_sidebar'),
+                label: collapsed ? 'Развернуть меню' : 'Свернуть меню',
+                collapsed: collapsed,
+                onTap: onToggle,
+                icon: AnimatedRotation(
+                  turns: collapsed ? 0.5 : 0,
+                  duration: duration,
+                  curve: Curves.easeInOut,
+                  child: const Icon(Icons.keyboard_double_arrow_left),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SidebarAction extends StatelessWidget {
+  const _SidebarAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.collapsed,
+    required this.onTap,
+    this.selected = false,
+  });
+  final Widget icon;
+  final String label;
+  final bool collapsed, selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final color = selected ? scheme.primary : scheme.onSurfaceVariant;
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Semantics(
-        selected: selected,
         button: true,
+        selected: selected,
+        label: label,
         child: Tooltip(
-          message: compact ? label : '',
+          message: collapsed ? label : '',
+          excludeFromSemantics: true,
           child: Material(
-            color: selected ? scheme.primaryContainer : scheme.surface,
-            borderRadius: BorderRadius.circular(10),
+            type: MaterialType.transparency,
             child: InkWell(
-              key: ValueKey('nav_${section.name}'),
-              onTap: onTap,
               borderRadius: BorderRadius.circular(10),
-              child: Row(
-                children: [
-                  SizedBox.square(dimension: 48, child: Icon(icon, color: color, size: 22)),
-                  if (!compact)
+              onTap: onTap,
+              child: ExcludeSemantics(
+                child: Row(
+                  children: [
+                    SizedBox.square(
+                      dimension: 48,
+                      child: IconTheme(
+                        data: IconThemeData(color: color, size: 22),
+                        child: Center(child: icon),
+                      ),
+                    ),
                     Expanded(
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          color: color,
-                          fontSize: 15,
-                          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      child: AnimatedOpacity(
+                        opacity: collapsed ? 0 : 1,
+                        duration: motionDuration(context, 160),
+                        child: AnimatedDefaultTextStyle(
+                          duration: motionDuration(context, 180),
+                          style: TextStyle(
+                            color: color,
+                            fontSize: 15,
+                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                          ),
+                          child: Text(label, maxLines: 1, softWrap: false, overflow: TextOverflow.clip),
                         ),
                       ),
                     ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

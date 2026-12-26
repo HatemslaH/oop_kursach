@@ -1,26 +1,44 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Зелёная тема Material 3 для окна военкомата и тестов.
-ThemeData get commissariatTheme {
+final commissariatTheme = _theme(Brightness.light);
+final commissariatDarkTheme = _theme(Brightness.dark);
+
+ThemeData _theme(Brightness brightness) {
   const seed = Color(0xFF11654F);
-  final colorScheme = ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.light).copyWith(
-    primary: seed,
-    onPrimary: Colors.white,
-    primaryContainer: const Color(0xffd9efe6),
-    onPrimaryContainer: const Color(0xff104834),
-    secondaryContainer: const Color(0xffe6eeea),
-    onSecondaryContainer: const Color(0xff26473c),
-    surface: Colors.white,
-    surfaceContainerLow: const Color(0xfff3f6f5),
-    onSurface: const Color(0xff192e28),
-    onSurfaceVariant: const Color(0xff50635d),
-    outlineVariant: const Color(0xffd5e0dc),
-  );
+  final base = ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
+  final colorScheme = brightness == Brightness.dark
+      ? base.copyWith(
+          primary: const Color(0xff84dfbd),
+          onPrimary: const Color(0xff00382a),
+          primaryContainer: const Color(0xff174c3e),
+          onPrimaryContainer: const Color(0xffb3f3d9),
+          secondaryContainer: const Color(0xff293e38),
+          onSecondaryContainer: const Color(0xffd5eae2),
+          surface: const Color(0xff18231f),
+          surfaceContainerLow: const Color(0xff101815),
+          onSurface: const Color(0xffe6f0eb),
+          onSurfaceVariant: const Color(0xffb0c5bb),
+          outlineVariant: const Color(0xff354740),
+        )
+      : base.copyWith(
+          primary: seed,
+          onPrimary: Colors.white,
+          primaryContainer: const Color(0xffd9efe6),
+          onPrimaryContainer: const Color(0xff104834),
+          secondaryContainer: const Color(0xffe6eeea),
+          onSecondaryContainer: const Color(0xff26473c),
+          surface: Colors.white,
+          surfaceContainerLow: const Color(0xfff3f6f5),
+          onSurface: const Color(0xff192e28),
+          onSurfaceVariant: const Color(0xff50635d),
+          outlineVariant: const Color(0xffd5e0dc),
+        );
   const radius = 9.0;
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
   final fieldBorder = OutlineInputBorder(
     borderRadius: BorderRadius.circular(radius),
-    borderSide: const BorderSide(color: Color(0xff95a9a2)),
+    borderSide: BorderSide(color: colorScheme.outline),
   );
 
   return ThemeData(

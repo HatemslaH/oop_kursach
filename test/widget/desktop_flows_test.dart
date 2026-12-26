@@ -17,8 +17,9 @@ Future<void> tap(WidgetTester tester, Finder target) async {
 }
 
 Future<CommissariatRegistry> open(WidgetTester tester, String section, {bool compact = false}) async {
-  await tester.binding.setSurfaceSize(compact ? const Size(480, 360) : const Size(1200, 780));
-  addTearDown(() => tester.binding.setSurfaceSize(null));
+  tester.view.physicalSize = compact ? const Size(480, 360) : const Size(1200, 780);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   final registry = createTestRegistry();
   await seedDatabase(registry);
   await tester.pumpWidget(
@@ -79,5 +80,111 @@ void main() {
     await tap(tester, byKey('report_person'));
     await tap(tester, find.text(second.fullName()).last);
     expect(find.text('Адрес: ${second.address}'), findsOneWidget);
+  });
+
+  testWidgets('смена темы и ширины меню сохраняет запрос и выбор', (tester) async {
+    await open(tester, 'employees');
+    await tester.enterText(byKey('list_search'), 'Морозова');
+    await tester.pumpAndSettle();
+    await tap(tester, find.textContaining('Морозова Елена'));
+    final window = byKey('main_window');
+    Color surface() => Theme.of(tester.element(window)).colorScheme.surface;
+    final initial = surface();
+    await tester.tap(byKey('toggle_theme'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    final intermediate = surface();
+    expect(intermediate, isNot(initial));
+    await tester.pumpAndSettle();
+    expect(surface(), isNot(intermediate));
+    expect(Theme.of(tester.element(window)).brightness, Brightness.dark);
+    double width() => tester.getSize(byKey('main_nav')).width;
+    final expanded = width();
+    await tester.tap(byKey('toggle_sidebar'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 130));
+    final middle = width();
+    await tester.pumpAndSettle();
+    expect(middle, greaterThan(width()));
+    expect(middle, lessThan(expanded));
+    await tap(tester, byKey('toggle_sidebar'));
+    expect(width(), expanded);
+    expect(tester.widget<TextField>(byKey('list_search')).controller!.text, 'Морозова');
+    expect(tester.widget<FilledButton>(byKey('employees_edit')).onPressed, isNotNull);
+    await tap(tester, byKey('employees_edit'));
+    expect(Theme.of(tester.element(find.byType(AlertDialog))).brightness, Brightness.dark);
+  });
+
+  testWidgets('быстрый поиск не оставляет скрытых записей', (tester) async {
+    final registry = await open(tester, 'conscripts');
+    final search = byKey('list_search');
+    await tester.enterText(search, 'Иванов');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 55));
+    expect(find.textContaining('Смирнов'), findsOneWidget);
+    expect(find.textContaining('Смирнов').hitTestable(), findsNothing);
+    for (final query in ['', 'смир', 'нет совпадений', 'поп', 'ив', '']) {
+      await tester.enterText(search, query);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 35));
+    }
+    await tester.pumpAndSettle();
+    for (final person in registry.listConscripts()) {
+      expect(find.text(person.fullName()), findsOneWidget);
+    }
+  });
+
+  testWidgets('смена части убирает предыдущие места и сбрасывает выбор', (tester) async {
+    await open(tester, 'units');
+    await tap(tester, find.textContaining('12345'));
+    await tap(tester, find.text('Водитель'));
+    await tester.tap(find.textContaining('67890'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(find.text('Водитель').hitTestable(), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.text('Водитель'), findsNothing);
+    expect(find.text('Техник ВС'), findsOneWidget);
+    expect(tester.widget<FilledButton>(byKey('posts_edit')).onPressed, isNull);
+  });
+
+  testWidgets('в узком окне меню закрывается после выбора отчётов', (tester) async {
+    await open(tester, 'employees', compact: true);
+    final width = tester.getSize(byKey('main_nav')).width;
+    await tap(tester, byKey('toggle_sidebar'));
+    expect(tester.getSize(byKey('main_nav')).width, greaterThan(width));
+    await tap(tester, byKey('nav_reports'));
+    expect(tester.getSize(byKey('main_nav')).width, width);
+    await tap(tester, byKey('report_occupancy'));
+    expect(byKey('report_occupancy_list'), findsOneWidget);
+    await tap(tester, byKey('report_card'));
+    expect(byKey('report_card_body'), findsOneWidget);
+  });
+
+  testWidgets('при массовой фильтрации можно вернуться к полному списку', (tester) async {
+    final registry = createTestRegistry();
+    for (var i = 1; i <= 100; i++) {
+      registry.addConscript(
+        lastName: 'Тестов',
+        firstName: 'Запись $i',
+        middleName: '',
+        birthDate: DateTime(2001),
+        address: '',
+        education: '',
+        specialtyCode: '',
+      );
+    }
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: commissariatTheme,
+        home: MainWindow(registry: registry),
+      ),
+    );
+    await tap(tester, byKey('nav_conscripts'));
+    await tester.enterText(byKey('list_search'), '100');
+    await tester.pumpAndSettle();
+    expect(find.text('Тестов Запись 100'), findsOneWidget);
+    await tap(tester, find.byTooltip('Очистить поиск'));
+    expect(find.text('Тестов Запись 1'), findsOneWidget);
   });
 }
