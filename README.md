@@ -1,8 +1,38 @@
 # oop_kursach — «Военкомат» (тема 22, СПбГУАП)
 
-Настольное Flutter-приложение по классовой модели курсового проекта ООП.
+В ветке `qt6/qml-cpp` приложение «Военкомат» доступно в двух версиях. Реализация на Qt находится в `qt/`, исходная версия на Flutter сохранена для сравнения.
 
-## Подготовка
+## Qt 6 — сборка и запуск
+
+Нужны CMake 3.21+, компилятор C++17 и Qt 6.5+ с Qt Quick, Quick Controls, Qt SQL, драйвером QSQLITE и Qt Test. Для сборки без тестов добавьте `-DBUILD_TESTING=OFF` к команде настройки CMake. Flutter для сборки Qt не требуется.
+
+Из корня проекта в Linux выполните
+
+```bash
+cmake -S qt -B build/qt-release -DCMAKE_BUILD_TYPE=Release
+cmake --build build/qt-release --parallel
+ctest --test-dir build/qt-release --output-on-failure
+./build/qt-release/commissariat
+```
+
+В Windows для Visual Studio укажите путь к установленному комплекту Qt в `CMAKE_PREFIX_PATH` и добавьте его каталог `bin` в `PATH`. Выполните в PowerShell
+
+```powershell
+cmake -S qt -B build/qt-release
+cmake --build build/qt-release --config Release
+ctest --test-dir build/qt-release -C Release --output-on-failure
+.\build\qt-release\Release\commissariat.exe
+```
+
+Программа читает `.env` из рабочего каталога. От него же отсчитывается относительный путь к SQLite. Без `.env` пустая база заполняется демоданными. Для старта с пустой базой скопируйте `.env.example` в `.env` перед первым запуском. Обе версии используют одну схему SQLite и общий файл настроек внешнего вида. Закрывайте одну версию перед запуском другой, поскольку Flutter перезаписывает базу из памяти при сохранении.
+
+Интерфейс реализован в `qt/qml/`. В `qt/Registry.cpp` находятся правила учёта, проверка ограничений и транзакции SQLite. Тесты в `qt/tests.cpp` используют временные данные. Для сохранения снимков окон укажите существующий каталог в переменной окружения `SCREENSHOT_DIR` перед запуском CTest.
+
+В `qt/icons.otf` включены используемые значки Google Material Icons из Flutter SDK. Шрифт сокращён до нужных символов. [Лицензия CC BY 4.0](qt/MaterialIcons_LICENSE.txt).
+
+## Flutter
+
+### Подготовка
 
 Требуются Flutter 3.47 или новее и Dart 3.13 или новее. Для Linux нужны Clang, CMake, Ninja, pkg-config и заголовки GTK 3. Для Windows нужна Visual Studio с компонентами разработки классических приложений на C++. Проверьте окружение командой `flutter doctor -v`.
 
@@ -42,7 +72,7 @@ flutter run -d windows
 
 Папки `.data/` и `artifacts/screenshots/` в `.gitignore`.
 
-## Тесты
+## Тесты Flutter
 
 ```bash
 flutter analyze
@@ -52,7 +82,7 @@ flutter test integration_test -d linux  # в Windows замените linux на
 
 Скриншоты сценариев сохраняются в `artifacts/screenshots/<папка_сценария>/`.
 
-## Архитектура
+## Архитектура Flutter
 
 - `lib/domain` — сущности и перечисления по методичке
 - `lib/application` — `DataStore`, `MedicalBoard`, `AssignmentService`, `CommissariatRegistry`

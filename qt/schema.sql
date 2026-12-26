@@ -1,0 +1,10 @@
+CREATE TABLE "commissariat_rows" ("id" INTEGER NOT NULL, "name" TEXT NOT NULL, "address" TEXT NOT NULL, "phone" TEXT NOT NULL, PRIMARY KEY ("id"));
+CREATE TABLE "employee_rows" ("id" INTEGER NOT NULL, "last_name" TEXT NOT NULL, "first_name" TEXT NOT NULL, "middle_name" TEXT NOT NULL, "birth_date" INTEGER NOT NULL, "role" INTEGER NOT NULL, "phone" TEXT NOT NULL);
+CREATE TABLE "doctor_rows" ("id" INTEGER NOT NULL, "last_name" TEXT NOT NULL, "first_name" TEXT NOT NULL, "middle_name" TEXT NOT NULL, "birth_date" INTEGER NOT NULL, "specialty" INTEGER NOT NULL, "years_of_practice" INTEGER NOT NULL);
+CREATE TABLE "conscript_rows" ("id" INTEGER NOT NULL, "last_name" TEXT NOT NULL, "first_name" TEXT NOT NULL, "middle_name" TEXT NOT NULL, "birth_date" INTEGER NOT NULL, "address" TEXT NOT NULL, "education" TEXT NOT NULL, "specialty_code" TEXT NOT NULL, "fitness" INTEGER NULL, "status" INTEGER NOT NULL);
+CREATE TABLE "unit_rows" ("id" INTEGER NOT NULL, "number" TEXT NOT NULL, "name" TEXT NOT NULL, "branch" INTEGER NOT NULL, "locality" TEXT NOT NULL);
+CREATE TABLE "post_rows" ("id" INTEGER NOT NULL, "unit_id" INTEGER NOT NULL, "post_title" TEXT NOT NULL, "specialty_code" TEXT NOT NULL, "accepts_minor_limits" INTEGER NOT NULL CHECK ("accepts_minor_limits" IN (0, 1)), "slot_count" INTEGER NOT NULL);
+CREATE TABLE "examination_rows" ("id" INTEGER NOT NULL, "conscript_id" INTEGER NOT NULL, "doctor_id" INTEGER NOT NULL, "exam_date" INTEGER NOT NULL, "partial_fitness" INTEGER NOT NULL, "conclusion" TEXT NOT NULL, UNIQUE ("conscript_id", "doctor_id"));
+CREATE TABLE "assignment_rows" ("id" INTEGER NOT NULL, "conscript_id" INTEGER NOT NULL, "post_id" INTEGER NOT NULL, "employee_id" INTEGER NOT NULL, "assigned_on" INTEGER NOT NULL, "order_number" TEXT NOT NULL);
+CREATE TABLE "id_sequence_rows" ("key" TEXT NOT NULL, "next_id" INTEGER NOT NULL, PRIMARY KEY ("key"));
+PRAGMA user_version=1;
