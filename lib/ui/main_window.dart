@@ -38,6 +38,14 @@ class MainWindow extends StatefulWidget {
 }
 
 class MainWindowState extends State<MainWindow> {
+  static const _collapsedWidth = 69.0;
+  static const _expandedWidth = 217.0;
+  static const _overlayBreakpoint = 980.0;
+
+  bool _dark = false;
+  bool _collapsed = false;
+  bool _overlayOpen = false;
+
   _MainSection _section = _MainSection.card;
   final _nameCtrl = TextEditingController();
   final _addressCtrl = TextEditingController();
@@ -101,6 +109,22 @@ class MainWindowState extends State<MainWindow> {
     }
   }
 
+  void _toggleTheme() {
+    setState(() => _dark = !_dark);
+    _saveAppearance();
+  }
+
+  void _toggleSidebar({required bool narrow}) {
+    setState(() {
+      if (narrow) {
+        _overlayOpen = !_overlayOpen;
+      } else {
+        _collapsed = !_collapsed;
+      }
+    });
+    _saveAppearance();
+  }
+
   void _closeOverlay() {
     if (_overlayOpen) {
       setState(() => _overlayOpen = false);
@@ -108,13 +132,10 @@ class MainWindowState extends State<MainWindow> {
     }
   }
 
-  bool _dark = false;
-  bool _collapsed = false;
-  bool _overlayOpen = false;
-
   @override
   Widget build(BuildContext context) {
-    final narrow = MediaQuery.sizeOf(context).width < 980;
+    final narrow = MediaQuery.sizeOf(context).width < _overlayBreakpoint;
+    final showBarrier = narrow && _overlayOpen;
     final collapsed = narrow ? !_overlayOpen : _collapsed;
     final duration = motionDuration(context, 340);
     return AnimatedTheme(
@@ -129,7 +150,7 @@ class MainWindowState extends State<MainWindow> {
             AnimatedPadding(
               duration: duration,
               curve: Curves.easeInOutCubic,
-              padding: EdgeInsets.only(left: narrow || collapsed ? 69 : 217),
+              padding: EdgeInsets.only(left: narrow || collapsed ? _collapsedWidth : _expandedWidth),
               child: Padding(
                 padding: narrow ? const EdgeInsets.all(12) : pagePadding,
                 child: TweenAnimationBuilder<double>(
@@ -146,12 +167,12 @@ class MainWindowState extends State<MainWindow> {
               ),
             ),
             ExcludeSemantics(
-              excluding: !(narrow && _overlayOpen),
+              excluding: !showBarrier,
               child: IgnorePointer(
-                ignoring: !(narrow && _overlayOpen),
+                ignoring: !showBarrier,
                 child: AnimatedOpacity(
                   duration: duration,
-                  opacity: narrow && _overlayOpen ? 1 : 0,
+                  opacity: showBarrier ? 1 : 0,
                   child: ModalBarrier(
                     color: Colors.black38,
                     dismissible: true,
@@ -166,29 +187,18 @@ class MainWindowState extends State<MainWindow> {
               child: AnimatedContainer(
                 duration: duration,
                 curve: Curves.easeInOutCubic,
-                width: collapsed ? 69 : 217,
+                width: collapsed ? _collapsedWidth : _expandedWidth,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final progress = ((constraints.maxWidth - 69) / 148).clamp(0.0, 1.0);
+                    final progress = ((constraints.maxWidth - _collapsedWidth) / (_expandedWidth - _collapsedWidth))
+                        .clamp(0.0, 1.0);
                     return _Sidebar(
                       expansion: progress,
                       section: _section,
                       collapsed: collapsed,
                       dark: _dark,
-                      onTheme: () {
-                        setState(() => _dark = !_dark);
-                        _saveAppearance();
-                      },
-                      onToggle: () {
-                        setState(() {
-                          if (narrow) {
-                            _overlayOpen = !_overlayOpen;
-                          } else {
-                            _collapsed = !_collapsed;
-                          }
-                        });
-                        _saveAppearance();
-                      },
+                      onTheme: _toggleTheme,
+                      onToggle: () => _toggleSidebar(narrow: narrow),
                       onSelect: (section) {
                         setState(() => _section = section);
                         _closeOverlay();

@@ -36,9 +36,10 @@ class MedicalBoard {
 
     final existing = _store.findExamination(conscriptId, doctorId);
     if (existing != null) {
-      existing.examDate = examDate;
-      existing.partialFitness = partialFitness;
-      existing.conclusion = conclusion;
+      existing
+        ..examDate = examDate
+        ..partialFitness = partialFitness
+        ..conclusion = conclusion;
       _store.updateExamination(existing);
     } else {
       _store.addExamination(

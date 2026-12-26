@@ -96,6 +96,32 @@ class PanelTransition extends StatelessWidget {
   );
 }
 
+List<Widget> entityActions({
+  required String keyPrefix,
+  required VoidCallback? onAdd,
+  required VoidCallback? onEdit,
+  required VoidCallback? onRemove,
+}) => [
+  FilledButton.icon(
+    key: ValueKey('${keyPrefix}_add'),
+    onPressed: onAdd,
+    icon: const Icon(Icons.add, size: 20),
+    label: const Text('Добавить'),
+  ),
+  FilledButton.tonalIcon(
+    key: ValueKey('${keyPrefix}_edit'),
+    onPressed: onEdit,
+    icon: const Icon(Icons.edit_outlined, size: 20),
+    label: const Text('Изменить'),
+  ),
+  FilledButton.tonalIcon(
+    key: ValueKey('${keyPrefix}_remove'),
+    onPressed: onRemove,
+    icon: const Icon(Icons.delete_outline, size: 20),
+    label: const Text('Удалить'),
+  ),
+];
+
 class EntityListCard extends StatefulWidget {
   const EntityListCard({
     super.key,

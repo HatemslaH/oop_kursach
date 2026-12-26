@@ -20,121 +20,113 @@ class StorePersistence {
 
   final AppDatabase _db;
 
-  static const _seqKeys = ['employee', 'doctor', 'conscript', 'unit', 'post', 'examination', 'assignment'];
-
   /// Возвращает true, если в базе уже были данные.
   Future<bool> loadInto(DataStore store) async {
-    final commRows = await _db.select(_db.commissariatRows).get();
+    final commissariatRows = await _db.select(_db.commissariatRows).get();
     MilitaryCommissariat commissariat;
-    if (commRows.isEmpty) {
+    if (commissariatRows.isEmpty) {
       commissariat = store.getMilitaryCommissariat();
     } else {
-      final row = commRows.first;
+      final row = commissariatRows.first;
       commissariat = MilitaryCommissariat(name: row.name, address: row.address, phone: row.phone);
     }
 
-    final employees = (await _db.select(_db.employeeRows).get())
-        .map(
-          (r) => Employee(
-            id: r.id,
-            lastName: r.lastName,
-            firstName: r.firstName,
-            middleName: r.middleName,
-            birthDate: r.birthDate,
-            role: StaffRole.values[r.role],
-            phone: r.phone,
-          ),
-        )
-        .toList();
+    final employees = [
+      for (final row in await _db.select(_db.employeeRows).get())
+        Employee(
+          id: row.id,
+          lastName: row.lastName,
+          firstName: row.firstName,
+          middleName: row.middleName,
+          birthDate: row.birthDate,
+          role: StaffRole.values[row.role],
+          phone: row.phone,
+        ),
+    ];
 
-    final doctors = (await _db.select(_db.doctorRows).get())
-        .map(
-          (r) => Doctor(
-            id: r.id,
-            lastName: r.lastName,
-            firstName: r.firstName,
-            middleName: r.middleName,
-            birthDate: r.birthDate,
-            specialty: DoctorSpecialty.values[r.specialty],
-            yearsOfPractice: r.yearsOfPractice,
-          ),
-        )
-        .toList();
+    final doctors = [
+      for (final row in await _db.select(_db.doctorRows).get())
+        Doctor(
+          id: row.id,
+          lastName: row.lastName,
+          firstName: row.firstName,
+          middleName: row.middleName,
+          birthDate: row.birthDate,
+          specialty: DoctorSpecialty.values[row.specialty],
+          yearsOfPractice: row.yearsOfPractice,
+        ),
+    ];
 
-    final conscripts = (await _db.select(_db.conscriptRows).get())
-        .map(
-          (r) => Conscript(
-            id: r.id,
-            lastName: r.lastName,
-            firstName: r.firstName,
-            middleName: r.middleName,
-            birthDate: r.birthDate,
-            address: r.address,
-            education: r.education,
-            specialtyCode: r.specialtyCode,
-            fitness: r.fitness == null ? null : FitnessCategory.values[r.fitness!],
-            status: ConscriptStatus.values[r.status],
-          ),
-        )
-        .toList();
+    final conscripts = [
+      for (final row in await _db.select(_db.conscriptRows).get())
+        Conscript(
+          id: row.id,
+          lastName: row.lastName,
+          firstName: row.firstName,
+          middleName: row.middleName,
+          birthDate: row.birthDate,
+          address: row.address,
+          education: row.education,
+          specialtyCode: row.specialtyCode,
+          fitness: row.fitness == null ? null : FitnessCategory.values[row.fitness!],
+          status: ConscriptStatus.values[row.status],
+        ),
+    ];
 
-    final units = (await _db.select(_db.unitRows).get())
-        .map(
-          (r) => MilitaryUnit(
-            id: r.id,
-            number: r.number,
-            name: r.name,
-            branch: ServiceBranch.values[r.branch],
-            locality: r.locality,
-          ),
-        )
-        .toList();
+    final units = [
+      for (final row in await _db.select(_db.unitRows).get())
+        MilitaryUnit(
+          id: row.id,
+          number: row.number,
+          name: row.name,
+          branch: ServiceBranch.values[row.branch],
+          locality: row.locality,
+        ),
+    ];
 
-    final posts = (await _db.select(_db.postRows).get())
-        .map(
-          (r) => ServicePost(
-            id: r.id,
-            unitId: r.unitId,
-            postTitle: r.postTitle,
-            specialtyCode: r.specialtyCode,
-            acceptsMinorLimits: r.acceptsMinorLimits,
-            slotCount: r.slotCount,
-          ),
-        )
-        .toList();
+    final posts = [
+      for (final row in await _db.select(_db.postRows).get())
+        ServicePost(
+          id: row.id,
+          unitId: row.unitId,
+          postTitle: row.postTitle,
+          specialtyCode: row.specialtyCode,
+          acceptsMinorLimits: row.acceptsMinorLimits,
+          slotCount: row.slotCount,
+        ),
+    ];
 
-    final conscriptById = {for (final c in conscripts) c.id: c};
-    final doctorById = {for (final d in doctors) d.id: d};
-    final postById = {for (final p in posts) p.id: p};
-    final employeeById = {for (final e in employees) e.id: e};
+    // Осмотры и распределения должны ссылаться на те же объекты, что и списки реестра.
+    final conscriptById = {for (final conscript in conscripts) conscript.id: conscript};
+    final doctorById = {for (final doctor in doctors) doctor.id: doctor};
+    final postById = {for (final post in posts) post.id: post};
+    final employeeById = {for (final employee in employees) employee.id: employee};
 
-    final examinations = (await _db.select(_db.examinationRows).get())
-        .map(
-          (r) => Examination(
-            id: r.id,
-            conscript: conscriptById[r.conscriptId]!,
-            doctor: doctorById[r.doctorId]!,
-            examDate: r.examDate,
-            partialFitness: FitnessCategory.values[r.partialFitness],
-            conclusion: r.conclusion,
-          ),
-        )
-        .toList();
+    final examinations = [
+      for (final row in await _db.select(_db.examinationRows).get())
+        Examination(
+          id: row.id,
+          conscript: conscriptById[row.conscriptId]!,
+          doctor: doctorById[row.doctorId]!,
+          examDate: row.examDate,
+          partialFitness: FitnessCategory.values[row.partialFitness],
+          conclusion: row.conclusion,
+        ),
+    ];
 
-    final assignments = (await _db.select(_db.assignmentRows).get())
-        .map(
-          (r) => Assignment(
-            id: r.id,
-            conscript: conscriptById[r.conscriptId]!,
-            post: postById[r.postId]!,
-            employee: employeeById[r.employeeId]!,
-            assignedOn: r.assignedOn,
-            orderNumber: r.orderNumber,
-          ),
-        )
-        .toList();
+    final assignments = [
+      for (final row in await _db.select(_db.assignmentRows).get())
+        Assignment(
+          id: row.id,
+          conscript: conscriptById[row.conscriptId]!,
+          post: postById[row.postId]!,
+          employee: employeeById[row.employeeId]!,
+          assignedOn: row.assignedOn,
+          orderNumber: row.orderNumber,
+        ),
+    ];
 
-    final seq = await _readSequences();
+    final sequences = await _readSequences();
 
     store.replaceAll(
       commissariat: commissariat,
@@ -145,16 +137,16 @@ class StorePersistence {
       posts: posts,
       examinations: examinations,
       assignments: assignments,
-      nextEmployeeId: seq['employee'] ?? 1,
-      nextDoctorId: seq['doctor'] ?? 1,
-      nextConscriptId: seq['conscript'] ?? 1,
-      nextUnitId: seq['unit'] ?? 1,
-      nextPostId: seq['post'] ?? 1,
-      nextExaminationId: seq['examination'] ?? 1,
-      nextAssignmentId: seq['assignment'] ?? 1,
+      nextEmployeeId: sequences['employee'] ?? 1,
+      nextDoctorId: sequences['doctor'] ?? 1,
+      nextConscriptId: sequences['conscript'] ?? 1,
+      nextUnitId: sequences['unit'] ?? 1,
+      nextPostId: sequences['post'] ?? 1,
+      nextExaminationId: sequences['examination'] ?? 1,
+      nextAssignmentId: sequences['assignment'] ?? 1,
     );
 
-    return commRows.isNotEmpty ||
+    return commissariatRows.isNotEmpty ||
         employees.isNotEmpty ||
         doctors.isNotEmpty ||
         conscripts.isNotEmpty ||
@@ -162,7 +154,7 @@ class StorePersistence {
         posts.isNotEmpty ||
         examinations.isNotEmpty ||
         assignments.isNotEmpty ||
-        seq.isNotEmpty;
+        sequences.isNotEmpty;
   }
 
   Future<void> saveAll(DataStore store) async {
@@ -189,106 +181,112 @@ class StorePersistence {
             ),
           );
 
-      for (final e in store.listEmployees()) {
+      for (final employee in store.listEmployees()) {
         await _db
             .into(_db.employeeRows)
             .insert(
               EmployeeRowsCompanion.insert(
-                id: e.id,
-                lastName: e.lastName,
-                firstName: e.firstName,
-                middleName: e.middleName,
-                birthDate: e.birthDate,
-                role: e.role.index,
-                phone: e.phone,
+                id: employee.id,
+                lastName: employee.lastName,
+                firstName: employee.firstName,
+                middleName: employee.middleName,
+                birthDate: employee.birthDate,
+                role: employee.role.index,
+                phone: employee.phone,
               ),
             );
       }
-      for (final d in store.listDoctors()) {
+
+      for (final doctor in store.listDoctors()) {
         await _db
             .into(_db.doctorRows)
             .insert(
               DoctorRowsCompanion.insert(
-                id: d.id,
-                lastName: d.lastName,
-                firstName: d.firstName,
-                middleName: d.middleName,
-                birthDate: d.birthDate,
-                specialty: d.specialty.index,
-                yearsOfPractice: d.yearsOfPractice,
+                id: doctor.id,
+                lastName: doctor.lastName,
+                firstName: doctor.firstName,
+                middleName: doctor.middleName,
+                birthDate: doctor.birthDate,
+                specialty: doctor.specialty.index,
+                yearsOfPractice: doctor.yearsOfPractice,
               ),
             );
       }
-      for (final c in store.listConscripts()) {
+
+      for (final conscript in store.listConscripts()) {
         await _db
             .into(_db.conscriptRows)
             .insert(
               ConscriptRowsCompanion.insert(
-                id: c.id,
-                lastName: c.lastName,
-                firstName: c.firstName,
-                middleName: c.middleName,
-                birthDate: c.birthDate,
-                address: c.address,
-                education: c.education,
-                specialtyCode: c.specialtyCode,
-                fitness: Value(c.fitness?.index),
-                status: c.status.index,
+                id: conscript.id,
+                lastName: conscript.lastName,
+                firstName: conscript.firstName,
+                middleName: conscript.middleName,
+                birthDate: conscript.birthDate,
+                address: conscript.address,
+                education: conscript.education,
+                specialtyCode: conscript.specialtyCode,
+                fitness: Value(conscript.fitness?.index),
+                status: conscript.status.index,
               ),
             );
       }
-      for (final u in store.listUnits()) {
+
+      for (final unit in store.listUnits()) {
         await _db
             .into(_db.unitRows)
             .insert(
               UnitRowsCompanion.insert(
-                id: u.id,
-                number: u.number,
-                name: u.name,
-                branch: u.branch.index,
-                locality: u.locality,
+                id: unit.id,
+                number: unit.number,
+                name: unit.name,
+                branch: unit.branch.index,
+                locality: unit.locality,
               ),
             );
       }
-      for (final p in store.listPosts()) {
+
+      for (final post in store.listPosts()) {
         await _db
             .into(_db.postRows)
             .insert(
               PostRowsCompanion.insert(
-                id: p.id,
-                unitId: p.unitId,
-                postTitle: p.postTitle,
-                specialtyCode: p.specialtyCode,
-                acceptsMinorLimits: p.acceptsMinorLimits,
-                slotCount: p.slotCount,
+                id: post.id,
+                unitId: post.unitId,
+                postTitle: post.postTitle,
+                specialtyCode: post.specialtyCode,
+                acceptsMinorLimits: post.acceptsMinorLimits,
+                slotCount: post.slotCount,
               ),
             );
       }
-      for (final ex in store.listExaminations()) {
+
+      for (final examination in store.listExaminations()) {
         await _db
             .into(_db.examinationRows)
             .insert(
               ExaminationRowsCompanion.insert(
-                id: ex.id,
-                conscriptId: ex.conscript.id,
-                doctorId: ex.doctor.id,
-                examDate: ex.examDate,
-                partialFitness: ex.partialFitness.index,
-                conclusion: ex.conclusion,
+                id: examination.id,
+                conscriptId: examination.conscript.id,
+                doctorId: examination.doctor.id,
+                examDate: examination.examDate,
+                partialFitness: examination.partialFitness.index,
+                conclusion: examination.conclusion,
               ),
             );
       }
-      for (final a in store.listAssignments()) {
+
+      for (final assignment in store.listAssignments()) {
         await _db
             .into(_db.assignmentRows)
             .insert(
               AssignmentRowsCompanion.insert(
-                id: a.id,
-                conscriptId: a.conscript.id,
-                postId: a.post.id,
-                employeeId: a.employee.id,
-                assignedOn: a.assignedOn,
-                orderNumber: a.orderNumber,
+                id: assignment.id,
+                conscriptId: assignment.conscript.id,
+                postId: assignment.post.id,
+                employeeId: assignment.employee.id,
+                assignedOn: assignment.assignedOn,
+                orderNumber: assignment.orderNumber,
               ),
             );
       }
@@ -299,11 +297,11 @@ class StorePersistence {
 
   Future<Map<String, int>> _readSequences() async {
     final rows = await _db.select(_db.idSequenceRows).get();
-    return {for (final r in rows) r.key: r.nextId};
+    return {for (final row in rows) row.key: row.nextId};
   }
 
   Future<void> _writeSequences(DataStore store) async {
-    final map = {
+    final sequences = {
       'employee': store.nextEmployeeId,
       'doctor': store.nextDoctorId,
       'conscript': store.nextConscriptId,
@@ -312,8 +310,8 @@ class StorePersistence {
       'examination': store.nextExaminationId,
       'assignment': store.nextAssignmentId,
     };
-    for (final key in _seqKeys) {
-      await _db.into(_db.idSequenceRows).insert(IdSequenceRowsCompanion.insert(key: key, nextId: map[key]!));
+    for (final entry in sequences.entries) {
+      await _db.into(_db.idSequenceRows).insert(IdSequenceRowsCompanion.insert(key: entry.key, nextId: entry.value));
     }
   }
 

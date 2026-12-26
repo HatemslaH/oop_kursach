@@ -23,18 +23,11 @@ extension FitnessCategoryStrictness on FitnessCategory {
     return result;
   }
 
-  String get displayLetter {
-    switch (this) {
-      case FitnessCategory.fit:
-        return 'А';
-      case FitnessCategory.minorLimits:
-        return 'Б';
-      case FitnessCategory.limited:
-        return 'В';
-      case FitnessCategory.temporary:
-        return 'Г';
-      case FitnessCategory.unfit:
-        return 'Д';
-    }
-  }
+  String get displayLetter => switch (this) {
+    FitnessCategory.fit => 'А',
+    FitnessCategory.minorLimits => 'Б',
+    FitnessCategory.limited => 'В',
+    FitnessCategory.temporary => 'Г',
+    FitnessCategory.unfit => 'Д',
+  };
 }

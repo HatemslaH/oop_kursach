@@ -14,7 +14,6 @@ import 'package:oop_kursach/domain/entities/examination.dart';
 import 'package:oop_kursach/domain/entities/military_commissariat.dart';
 import 'package:oop_kursach/domain/entities/military_unit.dart';
 import 'package:oop_kursach/domain/entities/service_post.dart';
-import 'package:oop_kursach/domain/enums/conscript_status.dart';
 import 'package:oop_kursach/domain/enums/criterion.dart';
 import 'package:oop_kursach/domain/enums/doctor_specialty.dart';
 import 'package:oop_kursach/domain/enums/fitness_category.dart';
@@ -22,11 +21,7 @@ import 'package:oop_kursach/domain/enums/service_branch.dart';
 import 'package:oop_kursach/domain/enums/staff_role.dart';
 
 class CommissariatRegistry {
-  CommissariatRegistry({
-    required this._store,
-    required this._medicalBoard,
-    required this._assignmentService,
-  });
+  CommissariatRegistry({required this._store, required this._medicalBoard, required this._assignmentService});
 
   final DataStore _store;
   final MedicalBoard _medicalBoard;
@@ -49,18 +44,30 @@ class CommissariatRegistry {
   }
 
   void notify() {
-    for (final o in List<IObserver>.from(_observers)) {
-      o.refresh();
+    // Наблюдатель может отписаться во время обновления.
+    for (final observer in _observers.toList()) {
+      observer.refresh();
     }
     onDataChanged?.call();
+  }
+
+  OperationResult _changed(String message) {
+    notify();
+    return OperationResult.ok(message);
+  }
+
+  OperationResult _notifyOnSuccess(OperationResult result) {
+    if (result.success) {
+      notify();
+    }
+    return result;
   }
 
   MilitaryCommissariat getCard() => _store.getMilitaryCommissariat();
 
   OperationResult updateCard({required String name, required String address, required String phone}) {
     _store.saveMilitaryCommissariat(MilitaryCommissariat(name: name, address: address, phone: phone));
-    notify();
-    return OperationResult.ok('Карточка военкомата сохранена.');
+    return _changed('Карточка военкомата сохранена.');
   }
 
   OperationResult addEmployee({
@@ -71,9 +78,9 @@ class CommissariatRegistry {
     required StaffRole role,
     required String phone,
   }) {
-    final err = validatePersonNames(lastName: lastName, firstName: firstName, birthDate: birthDate);
-    if (err != null) {
-      return OperationResult.fail(err);
+    final validationError = validatePersonNames(lastName: lastName, firstName: firstName, birthDate: birthDate);
+    if (validationError != null) {
+      return OperationResult.fail(validationError);
     }
     _store.addEmployee(
       Employee(
@@ -86,8 +93,7 @@ class CommissariatRegistry {
         phone: phone.trim(),
       ),
     );
-    notify();
-    return OperationResult.ok('Сотрудник добавлен.');
+    return _changed('Сотрудник добавлен.');
   }
 
   OperationResult updateEmployee({
@@ -103,9 +109,9 @@ class CommissariatRegistry {
     if (existing == null) {
       return OperationResult.fail('Сотрудник не найден.');
     }
-    final err = validatePersonNames(lastName: lastName, firstName: firstName, birthDate: birthDate);
-    if (err != null) {
-      return OperationResult.fail(err);
+    final validationError = validatePersonNames(lastName: lastName, firstName: firstName, birthDate: birthDate);
+    if (validationError != null) {
+      return OperationResult.fail(validationError);
     }
     existing
       ..lastName = lastName.trim()
@@ -115,21 +121,19 @@ class CommissariatRegistry {
       ..role = role
       ..phone = phone.trim();
     _store.updateEmployee(existing);
-    notify();
-    return OperationResult.ok('Сотрудник обновлён.');
+    return _changed('Сотрудник обновлён.');
   }
 
   OperationResult removeEmployee(int id) {
-    final used = _store.listAssignments().any((a) => a.employee.id == id);
-    if (used) {
+    final hasAssignments = _store.listAssignments().any((assignment) => assignment.employee.id == id);
+    if (hasAssignments) {
       return OperationResult.fail('Нельзя удалить сотрудника: он указан в распределении.');
     }
     if (_store.findEmployee(id) == null) {
       return OperationResult.fail('Сотрудник не найден.');
     }
     _store.removeEmployee(id);
-    notify();
-    return OperationResult.ok('Сотрудник удалён.');
+    return _changed('Сотрудник удалён.');
   }
 
   List<Employee> listEmployees() => _store.listEmployees();
@@ -142,9 +146,9 @@ class CommissariatRegistry {
     required DoctorSpecialty specialty,
     required int yearsOfPractice,
   }) {
-    final err = validatePersonNames(lastName: lastName, firstName: firstName, birthDate: birthDate);
-    if (err != null) {
-      return OperationResult.fail(err);
+    final validationError = validatePersonNames(lastName: lastName, firstName: firstName, birthDate: birthDate);
+    if (validationError != null) {
+      return OperationResult.fail(validationError);
     }
     if (yearsOfPractice < 0) {
       return OperationResult.fail('Стаж не может быть отрицательным.');
@@ -160,8 +164,7 @@ class CommissariatRegistry {
         yearsOfPractice: yearsOfPractice,
       ),
     );
-    notify();
-    return OperationResult.ok('Врач добавлен.');
+    return _changed('Врач добавлен.');
   }
 
   OperationResult updateDoctor({
@@ -177,9 +180,9 @@ class CommissariatRegistry {
     if (existing == null) {
       return OperationResult.fail('Врач не найден.');
     }
-    final err = validatePersonNames(lastName: lastName, firstName: firstName, birthDate: birthDate);
-    if (err != null) {
-      return OperationResult.fail(err);
+    final validationError = validatePersonNames(lastName: lastName, firstName: firstName, birthDate: birthDate);
+    if (validationError != null) {
+      return OperationResult.fail(validationError);
     }
     if (yearsOfPractice < 0) {
       return OperationResult.fail('Стаж не может быть отрицательным.');
@@ -192,8 +195,7 @@ class CommissariatRegistry {
       ..specialty = specialty
       ..yearsOfPractice = yearsOfPractice;
     _store.updateDoctor(existing);
-    notify();
-    return OperationResult.ok('Врач обновлён.');
+    return _changed('Врач обновлён.');
   }
 
   OperationResult removeDoctor(int id) {
@@ -205,8 +207,7 @@ class CommissariatRegistry {
       return OperationResult.fail('Врач не найден.');
     }
     _store.removeDoctor(id);
-    notify();
-    return OperationResult.ok('Врач удалён.');
+    return _changed('Врач удалён.');
   }
 
   List<Doctor> listDoctors() => _store.listDoctors();
@@ -220,9 +221,9 @@ class CommissariatRegistry {
     required String education,
     required String specialtyCode,
   }) {
-    final err = validatePersonNames(lastName: lastName, firstName: firstName, birthDate: birthDate);
-    if (err != null) {
-      return OperationResult.fail(err);
+    final validationError = validatePersonNames(lastName: lastName, firstName: firstName, birthDate: birthDate);
+    if (validationError != null) {
+      return OperationResult.fail(validationError);
     }
     _store.addConscript(
       Conscript(
@@ -236,8 +237,7 @@ class CommissariatRegistry {
         specialtyCode: specialtyCode.trim(),
       ),
     );
-    notify();
-    return OperationResult.ok('Призывник добавлен.');
+    return _changed('Призывник добавлен.');
   }
 
   OperationResult updateConscript({
@@ -254,9 +254,9 @@ class CommissariatRegistry {
     if (existing == null) {
       return OperationResult.fail('Призывник не найден.');
     }
-    final err = validatePersonNames(lastName: lastName, firstName: firstName, birthDate: birthDate);
-    if (err != null) {
-      return OperationResult.fail(err);
+    final validationError = validatePersonNames(lastName: lastName, firstName: firstName, birthDate: birthDate);
+    if (validationError != null) {
+      return OperationResult.fail(validationError);
     }
     existing
       ..lastName = lastName.trim()
@@ -267,8 +267,7 @@ class CommissariatRegistry {
       ..education = education.trim()
       ..specialtyCode = specialtyCode.trim();
     _store.updateConscript(existing);
-    notify();
-    return OperationResult.ok('Призывник обновлён.');
+    return _changed('Призывник обновлён.');
   }
 
   OperationResult removeConscript(int id) {
@@ -282,8 +281,7 @@ class CommissariatRegistry {
       return OperationResult.fail('Призывник не найден.');
     }
     _store.removeConscript(id);
-    notify();
-    return OperationResult.ok('Призывник удалён.');
+    return _changed('Призывник удалён.');
   }
 
   List<Conscript> listConscripts() => _store.listConscripts();
@@ -300,8 +298,7 @@ class CommissariatRegistry {
     _store.addUnit(
       MilitaryUnit(id: 0, number: number.trim(), name: name.trim(), branch: branch, locality: locality.trim()),
     );
-    notify();
-    return OperationResult.ok('Воинская часть добавлена.');
+    return _changed('Воинская часть добавлена.');
   }
 
   OperationResult updateUnit({
@@ -324,8 +321,7 @@ class CommissariatRegistry {
       ..branch = branch
       ..locality = locality.trim();
     _store.updateUnit(existing);
-    notify();
-    return OperationResult.ok('Часть обновлена.');
+    return _changed('Часть обновлена.');
   }
 
   OperationResult removeUnit(int id) {
@@ -336,8 +332,7 @@ class CommissariatRegistry {
       return OperationResult.fail('Часть не найдена.');
     }
     _store.removeUnit(id);
-    notify();
-    return OperationResult.ok('Часть удалена.');
+    return _changed('Часть удалена.');
   }
 
   List<MilitaryUnit> listUnits() => _store.listUnits();
@@ -368,8 +363,7 @@ class CommissariatRegistry {
         slotCount: slotCount,
       ),
     );
-    notify();
-    return OperationResult.ok('Место службы добавлено.');
+    return _changed('Место службы добавлено.');
   }
 
   OperationResult updatePost({
@@ -399,8 +393,7 @@ class CommissariatRegistry {
       ..acceptsMinorLimits = acceptsMinorLimits
       ..slotCount = slotCount;
     _store.updatePost(existing);
-    notify();
-    return OperationResult.ok('Место обновлено.');
+    return _changed('Место обновлено.');
   }
 
   OperationResult removePost(int id) {
@@ -411,8 +404,7 @@ class CommissariatRegistry {
       return OperationResult.fail('Место не найдено.');
     }
     _store.removePost(id);
-    notify();
-    return OperationResult.ok('Место удалено.');
+    return _changed('Место удалено.');
   }
 
   List<ServicePost> postsOf(int unitId) => _store.postsOf(unitId);
@@ -431,10 +423,7 @@ class CommissariatRegistry {
       partialFitness: partialFitness,
       conclusion: conclusion,
     );
-    if (result.success) {
-      notify();
-    }
-    return result;
+    return _notifyOnSuccess(result);
   }
 
   List<Examination> examinationsOf(int conscriptId) => _store.examinationsOf(conscriptId);
@@ -451,14 +440,11 @@ class CommissariatRegistry {
       return OperationResult.fail('Для критерия по роду войск укажите род войск.');
     }
 
-    switch (criterion) {
-      case Criterion.bySpecialty:
-        _assignmentService.setCriterion(MatchBySpecialty());
-      case Criterion.byOpenSlots:
-        _assignmentService.setCriterion(MatchByOpenSlots());
-      case Criterion.byBranch:
-        _assignmentService.setCriterion(MatchByBranch(branch: branch!));
-    }
+    _assignmentService.setCriterion(switch (criterion) {
+      Criterion.bySpecialty => MatchBySpecialty(),
+      Criterion.byOpenSlots => MatchByOpenSlots(),
+      Criterion.byBranch => MatchByBranch(branch: branch!),
+    });
 
     List<ServicePost>? branchPosts;
     if (criterion == Criterion.byBranch) {
@@ -479,23 +465,18 @@ class CommissariatRegistry {
       assignedOn: assignedOn ?? DateTime.now(),
       branchFilteredPosts: branchPosts,
     );
-    if (result.success) {
-      notify();
-    }
-    return result;
+    return _notifyOnSuccess(result);
   }
 
   OperationResult cancelAssignment(int conscriptId) {
     final result = _assignmentService.cancel(conscriptId);
-    if (result.success) {
-      notify();
-    }
-    return result;
+    return _notifyOnSuccess(result);
   }
 
-  List<Conscript> unassignedFitConscripts() => _store.listConscripts().where((c) => c.status == ConscriptStatus.examined &&
-        (c.fitness == FitnessCategory.fit || c.fitness == FitnessCategory.minorLimits) &&
-        _store.assignmentOf(c.id) == null).toList();
+  List<Conscript> unassignedFitConscripts() => _store
+      .listConscripts()
+      .where((conscript) => conscript.isEligibleForAssignment() && _store.assignmentOf(conscript.id) == null)
+      .toList();
 
   List<ServicePost> allPosts() => _store.listPosts();
 }

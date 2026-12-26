@@ -2,14 +2,9 @@
 enum Criterion { bySpecialty, byOpenSlots, byBranch }
 
 extension CriterionDisplay on Criterion {
-  String get label {
-    switch (this) {
-      case Criterion.bySpecialty:
-        return 'По совпадению ВУС';
-      case Criterion.byOpenSlots:
-        return 'По числу свободных мест';
-      case Criterion.byBranch:
-        return 'По роду войск';
-    }
-  }
+  String get label => switch (this) {
+    Criterion.bySpecialty => 'По совпадению ВУС',
+    Criterion.byOpenSlots => 'По числу свободных мест',
+    Criterion.byBranch => 'По роду войск',
+  };
 }

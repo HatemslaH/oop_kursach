@@ -25,6 +25,9 @@ class UnitPanelState extends State<UnitPanel> {
 
   List<MilitaryUnit> _units() => widget.registry.listUnits();
 
+  MilitaryUnit? get _selectedUnit => _units().where((unit) => unit.id == selectedUnitId).firstOrNull;
+  ServicePost? get _selectedPost => widget.registry.allPosts().where((post) => post.id == selectedPostId).firstOrNull;
+
   Future<void> add() async {
     final data = await _unitForm();
     if (data == null || !mounted) {
@@ -38,7 +41,7 @@ class UnitPanelState extends State<UnitPanel> {
   }
 
   Future<void> edit() async {
-    final unit = _units().where((u) => u.id == selectedUnitId).firstOrNull;
+    final unit = _selectedUnit;
     if (unit == null) {
       return;
     }
@@ -63,7 +66,7 @@ class UnitPanelState extends State<UnitPanel> {
     if (selectedUnitId == null) {
       return;
     }
-    final item = _units().where((e) => e.id == selectedUnitId).firstOrNull;
+    final item = _selectedUnit;
     if (item == null || !await confirmRemoval(context, '${item.number} — ${item.name}') || !mounted) {
       return;
     }
@@ -90,8 +93,8 @@ class UnitPanelState extends State<UnitPanel> {
       widget.registry.addPost(
         unitId: selectedUnitId!,
         postTitle: data.title,
-        specialtyCode: data.vus,
-        acceptsMinorLimits: data.acceptsB,
+        specialtyCode: data.specialtyCode,
+        acceptsMinorLimits: data.acceptsMinorLimits,
         slotCount: data.slots,
       ),
     );
@@ -102,14 +105,14 @@ class UnitPanelState extends State<UnitPanel> {
     if (selectedPostId == null) {
       return;
     }
-    final post = widget.registry.allPosts().where((p) => p.id == selectedPostId).firstOrNull;
+    final post = _selectedPost;
     if (post == null) {
       return;
     }
     final data = await _postForm(
       title: post.postTitle,
-      vus: post.specialtyCode,
-      acceptsB: post.acceptsMinorLimits,
+      specialtyCode: post.specialtyCode,
+      acceptsMinorLimits: post.acceptsMinorLimits,
       slots: post.slotCount,
     );
     if (data == null || !mounted) {
@@ -120,8 +123,8 @@ class UnitPanelState extends State<UnitPanel> {
       widget.registry.updatePost(
         id: post.id,
         postTitle: data.title,
-        specialtyCode: data.vus,
-        acceptsMinorLimits: data.acceptsB,
+        specialtyCode: data.specialtyCode,
+        acceptsMinorLimits: data.acceptsMinorLimits,
         slotCount: data.slots,
       ),
     );
@@ -132,7 +135,7 @@ class UnitPanelState extends State<UnitPanel> {
     if (selectedPostId == null) {
       return;
     }
-    final item = widget.registry.allPosts().where((e) => e.id == selectedPostId).firstOrNull;
+    final item = _selectedPost;
     if (item == null || !await confirmRemoval(context, item.postTitle) || !mounted) {
       return;
     }
@@ -211,16 +214,16 @@ class UnitPanelState extends State<UnitPanel> {
     return null;
   }
 
-  Future<({String title, String vus, bool acceptsB, int slots})?> _postForm({
+  Future<({String title, String specialtyCode, bool acceptsMinorLimits, int slots})?> _postForm({
     String title = '',
-    String vus = '',
-    bool acceptsB = false,
+    String specialtyCode = '',
+    bool acceptsMinorLimits = false,
     int slots = 1,
   }) async {
     final titleCtrl = TextEditingController(text: title);
-    final vusCtrl = TextEditingController(text: vus);
+    final specialtyCodeCtrl = TextEditingController(text: specialtyCode);
     final slotsCtrl = TextEditingController(text: '$slots');
-    var acceptsBLocal = acceptsB;
+    var allowMinorLimits = acceptsMinorLimits;
     String? slotsError, titleError;
     final ok = await showDialog<bool>(
       context: context,
@@ -236,14 +239,14 @@ class UnitPanelState extends State<UnitPanel> {
               ),
               TextField(
                 key: const ValueKey('post_vus'),
-                controller: vusCtrl,
+                controller: specialtyCodeCtrl,
                 decoration: const InputDecoration(labelText: 'ВУС'),
               ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 minTileHeight: 48,
-                value: acceptsBLocal,
-                onChanged: (v) => setLocal(() => acceptsBLocal = v ?? false),
+                value: allowMinorLimits,
+                onChanged: (v) => setLocal(() => allowMinorLimits = v ?? false),
                 title: const Text('Допуск категории Б'),
                 controlAffinity: ListTileControlAffinity.leading,
               ),
@@ -275,7 +278,12 @@ class UnitPanelState extends State<UnitPanel> {
       ),
     );
     if (ok == true) {
-      return (title: titleCtrl.text, vus: vusCtrl.text, acceptsB: acceptsBLocal, slots: int.parse(slotsCtrl.text));
+      return (
+        title: titleCtrl.text,
+        specialtyCode: specialtyCodeCtrl.text,
+        acceptsMinorLimits: allowMinorLimits,
+        slots: int.parse(slotsCtrl.text),
+      );
     }
     return null;
   }
@@ -289,42 +297,28 @@ class UnitPanelState extends State<UnitPanel> {
     final unitList = SectionColumn(
       title: 'Воинские части',
       titleStyle: titleStyle,
-      actions: [
-        FilledButton.icon(
-          key: const ValueKey('units_add'),
-          onPressed: add,
-          icon: const Icon(Icons.add, size: 20),
-          label: const Text('Добавить'),
-        ),
-        FilledButton.tonalIcon(
-          key: const ValueKey('units_edit'),
-          onPressed: selectedUnitId == null ? null : edit,
-          icon: const Icon(Icons.edit_outlined, size: 20),
-          label: const Text('Изменить'),
-        ),
-        FilledButton.tonalIcon(
-          key: const ValueKey('units_remove'),
-          onPressed: selectedUnitId == null ? null : remove,
-          icon: const Icon(Icons.delete_outline, size: 20),
-          label: const Text('Удалить'),
-        ),
-      ],
+      actions: entityActions(
+        keyPrefix: 'units',
+        onAdd: add,
+        onEdit: selectedUnitId == null ? null : edit,
+        onRemove: selectedUnitId == null ? null : remove,
+      ),
       body: EntityListCard(
         listKey: const ValueKey('units_list'),
         ids: units.map((item) => item.id).toList(),
         emptyText: 'Добавьте воинскую часть',
         itemBuilder: (context, index) {
-          final u = units[index];
-          final selected = selectedUnitId == u.id;
+          final unit = units[index];
+          final selected = selectedUnitId == unit.id;
           return ListTile(
-            key: ValueKey('unit_${u.id}'),
+            key: ValueKey('unit_${unit.id}'),
             selected: selected,
             trailing: SelectionMark(selected),
             leading: const LeadingMark.icon(Icons.shield_outlined),
-            title: Text('${u.number} — ${u.name}'),
-            subtitle: Text([u.branch.label, if (u.locality.isNotEmpty) u.locality].join(' · ')),
+            title: Text('${unit.number} — ${unit.name}'),
+            subtitle: Text([unit.branch.label, if (unit.locality.isNotEmpty) unit.locality].join(' · ')),
             onTap: () => setState(() {
-              selectedUnitId = u.id;
+              selectedUnitId = unit.id;
               selectedPostId = null;
             }),
           );
@@ -334,26 +328,12 @@ class UnitPanelState extends State<UnitPanel> {
     final postList = SectionColumn(
       title: selectedUnit == null ? 'Места службы' : 'Места службы · ${selectedUnit.number}',
       titleStyle: titleStyle,
-      actions: [
-        FilledButton.icon(
-          key: const ValueKey('posts_add'),
-          onPressed: selectedUnitId == null ? null : addPost,
-          icon: const Icon(Icons.add, size: 20),
-          label: const Text('Добавить'),
-        ),
-        FilledButton.tonalIcon(
-          key: const ValueKey('posts_edit'),
-          onPressed: selectedPostId == null ? null : updatePost,
-          icon: const Icon(Icons.edit_outlined, size: 20),
-          label: const Text('Изменить'),
-        ),
-        FilledButton.tonalIcon(
-          key: const ValueKey('posts_remove'),
-          onPressed: selectedPostId == null ? null : removePost,
-          icon: const Icon(Icons.delete_outline, size: 20),
-          label: const Text('Удалить'),
-        ),
-      ],
+      actions: entityActions(
+        keyPrefix: 'posts',
+        onAdd: selectedUnitId == null ? null : addPost,
+        onEdit: selectedPostId == null ? null : updatePost,
+        onRemove: selectedPostId == null ? null : removePost,
+      ),
       body: PanelTransition(
         child: EntityListCard(
           key: ValueKey(selectedUnitId),
@@ -361,16 +341,16 @@ class UnitPanelState extends State<UnitPanel> {
           ids: posts.map((item) => item.id).toList(),
           emptyText: selectedUnitId == null ? 'Выберите воинскую часть' : 'Добавьте место службы',
           itemBuilder: (context, index) {
-            final p = posts[index];
-            final selected = selectedPostId == p.id;
+            final post = posts[index];
+            final selected = selectedPostId == post.id;
             return ListTile(
-              key: ValueKey('post_${p.id}'),
+              key: ValueKey('post_${post.id}'),
               selected: selected,
               trailing: SelectionMark(selected),
               leading: const LeadingMark.icon(Icons.work_outline),
-              title: Text(p.postTitle),
-              subtitle: Text('ВУС ${p.specialtyCode}, свободно ${p.openSlots()}/${p.slotCount}'),
-              onTap: () => setState(() => selectedPostId = p.id),
+              title: Text(post.postTitle),
+              subtitle: Text('ВУС ${post.specialtyCode}, свободно ${post.openSlots()}/${post.slotCount}'),
+              onTap: () => setState(() => selectedPostId = post.id),
             );
           },
         ),
@@ -408,15 +388,5 @@ class UnitPanelState extends State<UnitPanel> {
         );
       },
     );
-  }
-}
-
-extension _FirstOrNull<E> on Iterable<E> {
-  E? get firstOrNull {
-    final it = iterator;
-    if (it.moveNext()) {
-      return it.current;
-    }
-    return null;
   }
 }
