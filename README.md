@@ -2,14 +2,35 @@
 
 Настольное Flutter-приложение по классовой модели курсового проекта ООП.
 
-## Запуск
+## Подготовка
+
+Требуются Flutter 3.47 или новее и Dart 3.13 или новее. Для Linux нужны Clang, CMake, Ninja, pkg-config и заголовки GTK 3. Для Windows нужна Visual Studio с компонентами разработки классических приложений на C++. Проверьте окружение командой `flutter doctor -v`.
+
+Выполните команды из корня проекта. Если файл `.env` уже есть, сохраните его настройки.
+
+### Linux, включая Hyprland
 
 ```bash
+cp -n .env.example .env
 flutter pub get
 dart run build_runner build
-copy .env.example .env   # Windows
+flutter run -d linux --release
+```
+
+Для разработки с горячей перезагрузкой используйте `flutter run -d linux`. В этом режиме при запуске в Hyprland возможна задержка первого кадра.
+
+В Hyprland окно использует рамку композитора. При уменьшении окна подписи навигации скрываются, а списки частей и мест службы располагаются друг под другом.
+
+### Windows (PowerShell)
+
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+flutter pub get
+dart run build_runner build
 flutter run -d windows
 ```
+
+Для сборки без запуска используйте `flutter build linux` или `flutter build windows` на соответствующей платформе.
 
 ## Переменные окружения (`.env`)
 
@@ -24,11 +45,12 @@ flutter run -d windows
 ## Тесты
 
 ```bash
+flutter analyze
 flutter test
-flutter test integration_test -d windows
+flutter test integration_test -d linux  # в Windows замените linux на windows
 ```
 
-Скриншоты сценариев сохраняются в `artifacts/screenshots/<папка_сценария>/` (см. `artifacts/screenshots/README.md`).
+Скриншоты сценариев сохраняются в `artifacts/screenshots/<папка_сценария>/`.
 
 ## Архитектура
 

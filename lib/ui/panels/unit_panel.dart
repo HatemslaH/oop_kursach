@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oop_kursach/application/commissariat_registry.dart';
 import 'package:oop_kursach/domain/entities/military_unit.dart';
 import 'package:oop_kursach/domain/entities/service_post.dart';
@@ -248,7 +248,9 @@ class UnitPanelState extends State<UnitPanel> {
     final units = _units();
     final posts = selectedUnitId == null ? <ServicePost>[] : widget.registry.postsOf(selectedUnitId!);
     final titleStyle = Theme.of(context).textTheme.titleLarge;
-    return Row(
+    final stacked = MediaQuery.sizeOf(context).width < 800;
+    return Flex(
+      direction: stacked ? Axis.vertical : Axis.horizontal,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
@@ -297,7 +299,7 @@ class UnitPanelState extends State<UnitPanel> {
             ),
           ),
         ),
-        const SizedBox(width: 24),
+        const SizedBox(width: 24, height: 16),
         Expanded(
           child: SectionColumn(
             title: 'Места службы',

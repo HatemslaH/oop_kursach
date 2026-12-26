@@ -16,7 +16,7 @@ class $CommissariatRowsTable extends CommissariatRows
     aliasedName,
     false,
     type: DriftSqlType.int,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
@@ -63,8 +63,6 @@ class $CommissariatRowsTable extends CommissariatRows
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -94,7 +92,7 @@ class $CommissariatRowsTable extends CommissariatRows
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => const {};
+  Set<GeneratedColumn> get $primaryKey => {id};
   @override
   CommissariatRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -225,22 +223,18 @@ class CommissariatRowsCompanion extends UpdateCompanion<CommissariatRow> {
   final Value<String> name;
   final Value<String> address;
   final Value<String> phone;
-  final Value<int> rowid;
   const CommissariatRowsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.address = const Value.absent(),
     this.phone = const Value.absent(),
-    this.rowid = const Value.absent(),
   });
   CommissariatRowsCompanion.insert({
-    required int id,
+    this.id = const Value.absent(),
     required String name,
     required String address,
     required String phone,
-    this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       name = Value(name),
+  }) : name = Value(name),
        address = Value(address),
        phone = Value(phone);
   static Insertable<CommissariatRow> custom({
@@ -248,14 +242,12 @@ class CommissariatRowsCompanion extends UpdateCompanion<CommissariatRow> {
     Expression<String>? name,
     Expression<String>? address,
     Expression<String>? phone,
-    Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (address != null) 'address': address,
       if (phone != null) 'phone': phone,
-      if (rowid != null) 'rowid': rowid,
     });
   }
 
@@ -264,14 +256,12 @@ class CommissariatRowsCompanion extends UpdateCompanion<CommissariatRow> {
     Value<String>? name,
     Value<String>? address,
     Value<String>? phone,
-    Value<int>? rowid,
   }) {
     return CommissariatRowsCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       address: address ?? this.address,
       phone: phone ?? this.phone,
-      rowid: rowid ?? this.rowid,
     );
   }
 
@@ -290,9 +280,6 @@ class CommissariatRowsCompanion extends UpdateCompanion<CommissariatRow> {
     if (phone.present) {
       map['phone'] = Variable<String>(phone.value);
     }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
     return map;
   }
 
@@ -302,8 +289,7 @@ class CommissariatRowsCompanion extends UpdateCompanion<CommissariatRow> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('address: $address, ')
-          ..write('phone: $phone, ')
-          ..write('rowid: $rowid')
+          ..write('phone: $phone')
           ..write(')'))
         .toString();
   }
@@ -3721,11 +3707,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
 
 typedef $$CommissariatRowsTableCreateCompanionBuilder =
     CommissariatRowsCompanion Function({
-      required int id,
+      Value<int> id,
       required String name,
       required String address,
       required String phone,
-      Value<int> rowid,
     });
 typedef $$CommissariatRowsTableUpdateCompanionBuilder =
     CommissariatRowsCompanion Function({
@@ -3733,7 +3718,6 @@ typedef $$CommissariatRowsTableUpdateCompanionBuilder =
       Value<String> name,
       Value<String> address,
       Value<String> phone,
-      Value<int> rowid,
     });
 
 class $$CommissariatRowsTableFilterComposer
@@ -3859,30 +3843,35 @@ class $$CommissariatRowsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String> address = const Value.absent(),
                 Value<String> phone = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
               }) => CommissariatRowsCompanion(
                 id: id,
                 name: name,
                 address: address,
                 phone: phone,
-                rowid: rowid,
               ),
           createCompanionCallback:
               ({
-                required int id,
+                Value<int> id = const Value.absent(),
                 required String name,
                 required String address,
                 required String phone,
-                Value<int> rowid = const Value.absent(),
               }) => CommissariatRowsCompanion.insert(
                 id: id,
                 name: name,
                 address: address,
                 phone: phone,
-                rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$CommissariatRowsTable, CommissariatRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CommissariatRowsTable,
+                    CommissariatRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -4122,7 +4111,16 @@ class $$EmployeeRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$EmployeeRowsTable, EmployeeRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $EmployeeRowsTable,
+                    EmployeeRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -4146,28 +4144,26 @@ typedef $$EmployeeRowsTableProcessedTableManager =
       EmployeeRow,
       PrefetchHooks Function()
     >;
-typedef $$DoctorRowsTableCreateCompanionBuilder =
-    DoctorRowsCompanion Function({
-      required int id,
-      required String lastName,
-      required String firstName,
-      required String middleName,
-      required DateTime birthDate,
-      required int specialty,
-      required int yearsOfPractice,
-      Value<int> rowid,
-    });
-typedef $$DoctorRowsTableUpdateCompanionBuilder =
-    DoctorRowsCompanion Function({
-      Value<int> id,
-      Value<String> lastName,
-      Value<String> firstName,
-      Value<String> middleName,
-      Value<DateTime> birthDate,
-      Value<int> specialty,
-      Value<int> yearsOfPractice,
-      Value<int> rowid,
-    });
+typedef $$DoctorRowsTableCreateCompanionBuilder = DoctorRowsCompanion Function({
+  required int id,
+  required String lastName,
+  required String firstName,
+  required String middleName,
+  required DateTime birthDate,
+  required int specialty,
+  required int yearsOfPractice,
+  Value<int> rowid,
+});
+typedef $$DoctorRowsTableUpdateCompanionBuilder = DoctorRowsCompanion Function({
+  Value<int> id,
+  Value<String> lastName,
+  Value<String> firstName,
+  Value<String> middleName,
+  Value<DateTime> birthDate,
+  Value<int> specialty,
+  Value<int> yearsOfPractice,
+  Value<int> rowid,
+});
 
 class $$DoctorRowsTableFilterComposer
     extends Composer<_$AppDatabase, $DoctorRowsTable> {
@@ -4364,7 +4360,16 @@ class $$DoctorRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$DoctorRowsTable, DoctorRow>(table),
+                  BaseReferences<_$AppDatabase, $DoctorRowsTable, DoctorRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -4660,7 +4665,16 @@ class $$ConscriptRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$ConscriptRowsTable, ConscriptRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ConscriptRowsTable,
+                    ConscriptRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -4684,24 +4698,22 @@ typedef $$ConscriptRowsTableProcessedTableManager =
       ConscriptRow,
       PrefetchHooks Function()
     >;
-typedef $$UnitRowsTableCreateCompanionBuilder =
-    UnitRowsCompanion Function({
-      required int id,
-      required String number,
-      required String name,
-      required int branch,
-      required String locality,
-      Value<int> rowid,
-    });
-typedef $$UnitRowsTableUpdateCompanionBuilder =
-    UnitRowsCompanion Function({
-      Value<int> id,
-      Value<String> number,
-      Value<String> name,
-      Value<int> branch,
-      Value<String> locality,
-      Value<int> rowid,
-    });
+typedef $$UnitRowsTableCreateCompanionBuilder = UnitRowsCompanion Function({
+  required int id,
+  required String number,
+  required String name,
+  required int branch,
+  required String locality,
+  Value<int> rowid,
+});
+typedef $$UnitRowsTableUpdateCompanionBuilder = UnitRowsCompanion Function({
+  Value<int> id,
+  Value<String> number,
+  Value<String> name,
+  Value<int> branch,
+  Value<String> locality,
+  Value<int> rowid,
+});
 
 class $$UnitRowsTableFilterComposer
     extends Composer<_$AppDatabase, $UnitRowsTable> {
@@ -4857,7 +4869,16 @@ class $$UnitRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$UnitRowsTable, UnitRow>(table),
+                  BaseReferences<_$AppDatabase, $UnitRowsTable, UnitRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -4878,26 +4899,24 @@ typedef $$UnitRowsTableProcessedTableManager =
       UnitRow,
       PrefetchHooks Function()
     >;
-typedef $$PostRowsTableCreateCompanionBuilder =
-    PostRowsCompanion Function({
-      required int id,
-      required int unitId,
-      required String postTitle,
-      required String specialtyCode,
-      required bool acceptsMinorLimits,
-      required int slotCount,
-      Value<int> rowid,
-    });
-typedef $$PostRowsTableUpdateCompanionBuilder =
-    PostRowsCompanion Function({
-      Value<int> id,
-      Value<int> unitId,
-      Value<String> postTitle,
-      Value<String> specialtyCode,
-      Value<bool> acceptsMinorLimits,
-      Value<int> slotCount,
-      Value<int> rowid,
-    });
+typedef $$PostRowsTableCreateCompanionBuilder = PostRowsCompanion Function({
+  required int id,
+  required int unitId,
+  required String postTitle,
+  required String specialtyCode,
+  required bool acceptsMinorLimits,
+  required int slotCount,
+  Value<int> rowid,
+});
+typedef $$PostRowsTableUpdateCompanionBuilder = PostRowsCompanion Function({
+  Value<int> id,
+  Value<int> unitId,
+  Value<String> postTitle,
+  Value<String> specialtyCode,
+  Value<bool> acceptsMinorLimits,
+  Value<int> slotCount,
+  Value<int> rowid,
+});
 
 class $$PostRowsTableFilterComposer
     extends Composer<_$AppDatabase, $PostRowsTable> {
@@ -5074,7 +5093,16 @@ class $$PostRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PostRowsTable, PostRow>(table),
+                  BaseReferences<_$AppDatabase, $PostRowsTable, PostRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -5302,7 +5330,16 @@ class $$ExaminationRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$ExaminationRowsTable, ExaminationRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ExaminationRowsTable,
+                    ExaminationRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -5531,7 +5568,16 @@ class $$AssignmentRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$AssignmentRowsTable, AssignmentRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $AssignmentRowsTable,
+                    AssignmentRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -5655,16 +5701,11 @@ class $$IdSequenceRowsTableTableManager
               $$IdSequenceRowsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$IdSequenceRowsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> key = const Value.absent(),
-                Value<int> nextId = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => IdSequenceRowsCompanion(
-                key: key,
-                nextId: nextId,
-                rowid: rowid,
-              ),
+          updateCompanionCallback: ({
+            Value<String> key = const Value.absent(),
+            Value<int> nextId = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => IdSequenceRowsCompanion(key: key, nextId: nextId, rowid: rowid),
           createCompanionCallback:
               ({
                 required String key,
@@ -5676,7 +5717,16 @@ class $$IdSequenceRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$IdSequenceRowsTable, IdSequenceRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $IdSequenceRowsTable,
+                    IdSequenceRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),

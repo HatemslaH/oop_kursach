@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Зелёная тема Material 3 для окна военкомата и тестов.
 ThemeData get commissariatTheme {

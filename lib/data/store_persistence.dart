@@ -22,7 +22,8 @@ class StorePersistence {
 
   static const _seqKeys = ['employee', 'doctor', 'conscript', 'unit', 'post', 'examination', 'assignment'];
 
-  Future<void> loadInto(DataStore store) async {
+  /// Возвращает true, если в базе уже были данные.
+  Future<bool> loadInto(DataStore store) async {
     final commRows = await _db.select(_db.commissariatRows).get();
     MilitaryCommissariat commissariat;
     if (commRows.isEmpty) {
@@ -152,6 +153,16 @@ class StorePersistence {
       nextExaminationId: seq['examination'] ?? 1,
       nextAssignmentId: seq['assignment'] ?? 1,
     );
+
+    return commRows.isNotEmpty ||
+        employees.isNotEmpty ||
+        doctors.isNotEmpty ||
+        conscripts.isNotEmpty ||
+        units.isNotEmpty ||
+        posts.isNotEmpty ||
+        examinations.isNotEmpty ||
+        assignments.isNotEmpty ||
+        seq.isNotEmpty;
   }
 
   Future<void> saveAll(DataStore store) async {
@@ -169,7 +180,14 @@ class StorePersistence {
       final card = store.getMilitaryCommissariat();
       await _db
           .into(_db.commissariatRows)
-          .insert(CommissariatRowsCompanion.insert(id: 1, name: card.name, address: card.address, phone: card.phone));
+          .insert(
+            CommissariatRowsCompanion.insert(
+              id: const Value(1),
+              name: card.name,
+              address: card.address,
+              phone: card.phone,
+            ),
+          );
 
       for (final e in store.listEmployees()) {
         await _db
