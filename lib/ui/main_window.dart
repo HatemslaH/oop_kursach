@@ -366,40 +366,36 @@ class _SidebarAction extends StatelessWidget {
         button: true,
         selected: selected,
         label: collapsed ? compactLabel ?? label : label,
-        child: Tooltip(
-          message: collapsed ? compactLabel ?? label : '',
-          excludeFromSemantics: true,
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: onTap,
-              child: ExcludeSemantics(
-                child: Row(
-                  children: [
-                    SizedBox.square(
-                      dimension: 48,
-                      child: IconTheme(
-                        data: IconThemeData(color: color, size: 22),
-                        child: Center(child: icon),
-                      ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: onTap,
+            child: ExcludeSemantics(
+              child: Row(
+                children: [
+                  SizedBox.square(
+                    dimension: 48,
+                    child: IconTheme(
+                      data: IconThemeData(color: color, size: 22),
+                      child: Center(child: icon),
                     ),
-                    Expanded(
-                      child: Opacity(
-                        opacity: Curves.easeOut.transform(expansion),
-                        child: AnimatedDefaultTextStyle(
-                          duration: motionDuration(context, 180),
-                          style: TextStyle(
-                            color: color,
-                            fontSize: 15,
-                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                          ),
-                          child: Text(label, maxLines: 1, softWrap: false, overflow: TextOverflow.fade),
+                  ),
+                  Expanded(
+                    child: Opacity(
+                      opacity: Curves.easeOut.transform(expansion),
+                      child: AnimatedDefaultTextStyle(
+                        duration: motionDuration(context, 180),
+                        style: TextStyle(
+                          color: color,
+                          fontSize: 15,
+                          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                         ),
+                        child: Text(label, maxLines: 1, softWrap: false, overflow: TextOverflow.fade),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

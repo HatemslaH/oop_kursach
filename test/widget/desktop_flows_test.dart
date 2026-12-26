@@ -117,6 +117,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(middle, greaterThan(width()));
     expect(middle, lessThan(expanded));
+    for (final key in ['nav_card', 'toggle_theme', 'toggle_sidebar']) {
+      expect(find.descendant(of: byKey(key), matching: find.byType(Tooltip)), findsNothing);
+    }
     await tap(tester, byKey('toggle_sidebar'));
     expect(width(), expanded);
     expect(tester.widget<TextField>(byKey('list_search')).controller!.text, 'Морозова');
