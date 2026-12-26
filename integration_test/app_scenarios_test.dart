@@ -25,7 +25,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('card_save')));
       await pumpForOperationResultDialog(tester);
       await shot(tester, binding, '01_commissariat_card', '03_saved_dialog');
-      expect(find.text('Готово'), findsOneWidget);
+      expect(find.text('Карточка военкомата сохранена.'), findsOneWidget);
       await dismissOperationResultDialog(tester);
 
       // F2 — сотрудники
@@ -51,8 +51,6 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('field_lastName')), 'Рябов');
       await tester.enterText(find.byKey(const ValueKey('field_firstName')), 'Илья');
       await shot(tester, binding, '02_employees', '05_edit_form');
-      await tester.tap(find.byKey(const ValueKey('btn_dialog_ok')));
-      await tester.pumpAndSettle();
       await pickStaffRole(tester, 'Делопроизводитель');
       await pickPhone(tester, '+7 900 555-01-02');
       await pumpForOperationResultDialog(tester);
@@ -69,6 +67,8 @@ void main() {
       await tester.pumpAndSettle();
       await shot(tester, binding, '02_employees', '07_before_delete');
       await tester.tap(find.byKey(const ValueKey('employees_remove')));
+      await tester.pumpAndSettle();
+      await tapVisibleKey(tester, 'confirm_remove');
       await pumpForOperationResultDialog(tester);
       await shot(tester, binding, '02_employees', '08_after_delete_dialog');
       await dismissOperationResultDialog(tester);
@@ -98,8 +98,6 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('doctors_edit')));
       await tester.pumpAndSettle();
       await shot(tester, binding, '03_doctors', '04_edit_form');
-      await tester.tap(find.byKey(const ValueKey('btn_dialog_ok')));
-      await tester.pumpAndSettle();
       await tapDialogOk(tester);
       await pumpForOperationResultDialog(tester);
       await shot(tester, binding, '03_doctors', '05_after_edit_dialog');
@@ -122,8 +120,6 @@ void main() {
       await tester.tap(find.textContaining('Тестов'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('conscripts_edit')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('btn_dialog_ok')));
       await tester.pumpAndSettle();
       await shot(tester, binding, '04_conscripts', '04_edit_extra_form');
       await tapDialogOk(tester);
@@ -268,6 +264,8 @@ void main() {
       await tester.pumpAndSettle();
       await shot(tester, binding, '12_delete_guards', '01_doctor_selected');
       await tester.tap(find.byKey(const ValueKey('doctors_remove')));
+      await tester.pumpAndSettle();
+      await tapVisibleKey(tester, 'confirm_remove');
       await pumpForOperationResultDialog(tester);
       expect(find.textContaining('осмотры'), findsOneWidget);
       await shot(tester, binding, '12_delete_guards', '02_doctor_guard_dialog');
@@ -278,6 +276,8 @@ void main() {
       await tester.pumpAndSettle();
       await shot(tester, binding, '12_delete_guards', '03_employee_selected');
       await tester.tap(find.byKey(const ValueKey('employees_remove')));
+      await tester.pumpAndSettle();
+      await tapVisibleKey(tester, 'confirm_remove');
       await pumpForOperationResultDialog(tester);
       await shot(tester, binding, '12_delete_guards', '04_employee_guard_dialog');
       await dismissOperationResultDialog(tester);
@@ -287,6 +287,8 @@ void main() {
       await tester.pumpAndSettle();
       await shot(tester, binding, '12_delete_guards', '05_conscript_selected');
       await tester.tap(find.byKey(const ValueKey('conscripts_remove')));
+      await tester.pumpAndSettle();
+      await tapVisibleKey(tester, 'confirm_remove');
       await pumpForOperationResultDialog(tester);
       await shot(tester, binding, '12_delete_guards', '06_conscript_guard_dialog');
       await dismissOperationResultDialog(tester);
@@ -298,6 +300,8 @@ void main() {
       await tester.pumpAndSettle();
       await shot(tester, binding, '12_delete_guards', '07_unit_selected');
       await tapVisibleKey(tester, 'units_remove');
+      await tester.pumpAndSettle();
+      await tapVisibleKey(tester, 'confirm_remove');
       await pumpForOperationResultDialog(tester);
       await shot(tester, binding, '12_delete_guards', '08_unit_guard_dialog');
       await dismissOperationResultDialog(tester);
@@ -313,6 +317,8 @@ void main() {
       await tester.pumpAndSettle();
       await shot(tester, binding, '12_delete_guards', '09_post_selected');
       await tapVisibleKey(tester, 'posts_remove');
+      await tester.pumpAndSettle();
+      await tapVisibleKey(tester, 'confirm_remove');
       await pumpForOperationResultDialog(tester);
       await shot(tester, binding, '12_delete_guards', '10_post_guard_dialog');
       await dismissOperationResultDialog(tester);

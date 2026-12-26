@@ -4,21 +4,47 @@ const pagePadding = EdgeInsets.fromLTRB(28, 24, 28, 28);
 
 /// Заголовок раздела, ряд действий и растянутое тело.
 class SectionColumn extends StatelessWidget {
-  const SectionColumn({super.key, required this.title, required this.actions, required this.body, this.titleStyle});
+  const SectionColumn({
+    super.key,
+    required this.title,
+    required this.actions,
+    required this.body,
+    this.titleStyle,
+    this.search,
+  });
 
   final String title;
   final List<Widget> actions;
   final Widget body;
   final TextStyle? titleStyle;
+  final Widget? search;
 
   @override
   Widget build(BuildContext context) => CustomScrollView(
     primary: false,
     slivers: [
-      SliverToBoxAdapter(child: Text(title, style: titleStyle ?? Theme.of(context).textTheme.headlineSmall)),
+      SliverToBoxAdapter(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final heading = Text(title, style: titleStyle ?? Theme.of(context).textTheme.headlineSmall);
+            if (search == null) {
+              return heading;
+            }
+            if (constraints.maxWidth < 680) {
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [heading, search!]);
+            }
+            return Row(
+              children: [
+                Expanded(child: heading),
+                SizedBox(width: 360, child: search),
+              ],
+            );
+          },
+        ),
+      ),
       SliverPadding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        sliver: SliverToBoxAdapter(child: Wrap(spacing: 12, runSpacing: 12, children: actions)),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        sliver: SliverToBoxAdapter(child: Wrap(spacing: 8, runSpacing: 6, children: actions)),
       ),
       SliverLayoutBuilder(
         builder: (context, constraints) {
@@ -62,6 +88,7 @@ class EntityListCard extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     emptyText,
+                    textAlign: TextAlign.center,
                     style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ],
@@ -99,8 +126,8 @@ class LeadingMark extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return CircleAvatar(
       radius: 18,
-      backgroundColor: scheme.primary,
-      foregroundColor: scheme.onPrimary,
+      backgroundColor: scheme.secondaryContainer,
+      foregroundColor: scheme.primary,
       child: icon != null
           ? Icon(icon, size: 20)
           : Text(letter ?? '?', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
@@ -112,6 +139,7 @@ class LeadingMark extends StatelessWidget {
 Widget spacedDialogBody({required List<Widget> children, double width = 460}) => SizedBox(
   width: width,
   child: SingleChildScrollView(
+    padding: const EdgeInsets.symmetric(vertical: 8),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -120,3 +148,77 @@ Widget spacedDialogBody({required List<Widget> children, double width = 460}) =>
     ),
   ),
 );
+
+bool matchesSearch(String text, String query) {
+  String normalize(String value) => value.toLowerCase().replaceAll('ё', 'е');
+  final haystack = normalize(text);
+  return normalize(query.trim()).split(RegExp(r'\s+')).every(haystack.contains);
+}
+
+class ListSearch extends StatefulWidget {
+  const ListSearch({
+    super.key,
+    required this.query,
+    required this.hint,
+    required this.count,
+    required this.total,
+    required this.onChanged,
+  });
+  final String query, hint;
+  final int count, total;
+  final ValueChanged<String> onChanged;
+  @override
+  State<ListSearch> createState() => _ListSearchState();
+}
+
+class _ListSearchState extends State<ListSearch> {
+  late final _controller = TextEditingController(text: widget.query);
+  @override
+  void didUpdateWidget(ListSearch oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.query != _controller.text) {
+      _controller.text = widget.query;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    key: const ValueKey('list_search'),
+    controller: _controller,
+    onChanged: widget.onChanged,
+    decoration: InputDecoration(
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+      prefixIcon: const Icon(Icons.search, size: 21),
+      hintText: widget.hint,
+      hintStyle: Theme.of(context).textTheme.bodyMedium
+          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      suffixIcon: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            widget.query.isEmpty ? '${widget.total}' : '${widget.count} из ${widget.total}',
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+          if (widget.query.isNotEmpty)
+            IconButton(
+              tooltip: 'Очистить поиск',
+              onPressed: () {
+                _controller.clear();
+                widget.onChanged('');
+              },
+              icon: const Icon(Icons.close, size: 18),
+            )
+          else
+            const SizedBox(width: 14),
+        ],
+      ),
+    ),
+  );
+}

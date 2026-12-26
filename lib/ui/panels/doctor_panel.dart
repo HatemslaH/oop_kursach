@@ -22,122 +22,98 @@ class DoctorPanelState extends State<DoctorPanel> {
 
   List<Doctor> _items() => widget.registry.listDoctors();
 
-  Future<void> add() async {
-    final person = await showPersonFieldsDialog(context: context, title: 'Новый врач');
-    if (person == null || !mounted) {
-      return;
+  String _query = '';
+  Future<void> add() => _form();
+  Future<void> edit() async {
+    final item = _items().where((e) => e.id == selectedId).firstOrNull;
+    if (item != null) {
+      await _form(item);
     }
-    final extra = await _pickSpecialtyAndPractice();
-    if (extra == null || !mounted) {
-      return;
-    }
-    await showOperationResultDialog(
-      context,
-      widget.registry.addDoctor(
-        lastName: person.lastName,
-        firstName: person.firstName,
-        middleName: person.middleName,
-        birthDate: person.birthDate,
-        specialty: extra.specialty,
-        yearsOfPractice: extra.years,
-      ),
-    );
-    setState(() {});
   }
 
-  Future<void> edit() async {
-    final doctor = _items().where((d) => d.id == selectedId).firstOrNull;
-    if (doctor == null) {
-      return;
-    }
-    final person = await showPersonFieldsDialog(
+  Future<void> _form([Doctor? existing]) async {
+    var specialty = existing?.specialty ?? DoctorSpecialty.therapist;
+    var years = '${existing?.yearsOfPractice ?? 0}';
+
+    final result = await showPersonFieldsDialog(
       context: context,
-      title: 'Редактировать врача',
-      lastName: doctor.lastName,
-      firstName: doctor.firstName,
-      middleName: doctor.middleName,
-      birthDate: doctor.birthDate,
+      title: existing == null ? 'Новый врач' : 'Редактировать врача',
+      person: existing,
+      fields: [
+        DropdownButtonFormField<DoctorSpecialty>(
+          initialValue: specialty,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Специальность'),
+          items: DoctorSpecialty.values.map((r) => DropdownMenuItem(value: r, child: Text(r.label))).toList(),
+          onChanged: (v) => specialty = v ?? specialty,
+        ),
+        TextFormField(
+          key: const ValueKey('field_years'),
+          initialValue: years,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Стаж в годах'),
+          onChanged: (v) => years = v,
+          validator: (v) => (int.tryParse(v!) ?? -1) < 0 ? 'Введите целое число от 0' : null,
+        ),
+      ],
+      save: (person) => existing == null
+          ? widget.registry.addDoctor(
+              lastName: person.lastName,
+              firstName: person.firstName,
+              middleName: person.middleName,
+              birthDate: person.birthDate,
+              specialty: specialty,
+              yearsOfPractice: int.parse(years),
+            )
+          : widget.registry.updateDoctor(
+              id: existing.id,
+              lastName: person.lastName,
+              firstName: person.firstName,
+              middleName: person.middleName,
+              birthDate: person.birthDate,
+              specialty: specialty,
+              yearsOfPractice: int.parse(years),
+            ),
     );
-    if (person == null || !mounted) {
+    if (result == null || !mounted) {
       return;
     }
-    final extra = await _pickSpecialtyAndPractice(
-      initialSpecialty: doctor.specialty,
-      initialYears: doctor.yearsOfPractice,
-    );
-    if (extra == null || !mounted) {
-      return;
-    }
-    await showOperationResultDialog(
-      context,
-      widget.registry.updateDoctor(
-        id: doctor.id,
-        lastName: person.lastName,
-        firstName: person.firstName,
-        middleName: person.middleName,
-        birthDate: person.birthDate,
-        specialty: extra.specialty,
-        yearsOfPractice: extra.years,
-      ),
-    );
-    setState(() {});
+    setState(() {
+      _query = '';
+    });
+    await showOperationFeedback(context, result);
   }
 
   Future<void> remove() async {
-    if (selectedId == null) {
+    final item = _items().where((e) => e.id == selectedId).firstOrNull;
+    if (item == null || !await confirmRemoval(context, item.fullName()) || !mounted) {
       return;
     }
-    await showOperationResultDialog(context, widget.registry.removeDoctor(selectedId!));
-    setState(() => selectedId = null);
+    final result = widget.registry.removeDoctor(item.id);
+    if (result.success) {
+      setState(() => selectedId = null);
+    }
+    await showOperationFeedback(context, result);
   }
 
   void close() {}
 
-  Future<({DoctorSpecialty specialty, int years})?> _pickSpecialtyAndPractice({
-    DoctorSpecialty? initialSpecialty,
-    int initialYears = 0,
-  }) async {
-    var specialty = initialSpecialty ?? DoctorSpecialty.therapist;
-    final yearsCtrl = TextEditingController(text: '$initialYears');
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Специальность и стаж'),
-        content: spacedDialogBody(
-          width: 420,
-          children: [
-            DropdownButtonFormField<DoctorSpecialty>(
-              initialValue: specialty,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Специальность'),
-              items: DoctorSpecialty.values.map((s) => DropdownMenuItem(value: s, child: Text(s.label))).toList(),
-              onChanged: (v) => specialty = v ?? specialty,
-            ),
-            TextField(
-              key: const ValueKey('field_years'),
-              controller: yearsCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Стаж (лет)'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Отмена')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('OK')),
-        ],
-      ),
-    );
-    if (ok == true) {
-      return (specialty: specialty, years: int.tryParse(yearsCtrl.text) ?? 0);
-    }
-    return null;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final items = _items();
+    final all = _items();
+    final items = all.where((x) => matchesSearch('${x.fullName()} ${x.specialty.label}', _query)).toList();
     return SectionColumn(
       title: 'Врачи медкомиссии',
+      search: ListSearch(
+        query: _query,
+        hint: 'ФИО или специальность',
+        count: items.length,
+        total: all.length,
+        onChanged: (value) => setState(() {
+          _query = value;
+          selectedId = null;
+        }),
+      ),
       actions: [
         FilledButton.icon(
           key: const ValueKey('doctors_add'),
@@ -161,12 +137,14 @@ class DoctorPanelState extends State<DoctorPanel> {
       body: EntityListCard(
         listKey: const ValueKey('doctors_list'),
         itemCount: items.length,
+        emptyText: all.isEmpty ? 'Добавьте первого врача' : 'Ничего не найдено. Измените запрос.',
         itemBuilder: (context, index) {
           final d = items[index];
           final selected = selectedId == d.id;
           return ListTile(
             key: ValueKey('doctor_${d.id}'),
             selected: selected,
+            trailing: selected ? const Icon(Icons.check_circle) : null,
             leading: LeadingMark.letter(nameInitial(d.fullName())),
             title: Text(d.fullName()),
             subtitle: Text('${d.specialty.label}, стаж ${d.yearsOfPractice} лет'),

@@ -24,6 +24,7 @@ class CommissariatApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Военкомат',
+    debugShowCheckedModeBanner: false,
     theme: commissariatTheme,
     home: MainWindow(registry: bootstrap.registry),
   );

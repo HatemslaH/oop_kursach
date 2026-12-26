@@ -51,7 +51,7 @@ class _EntityListScaffoldState<T> extends State<EntityListScaffold<T>> {
             onPressed: () async {
               final result = await widget.onAdd(null);
               if (context.mounted) {
-                await showOperationResultDialog(context, result);
+                await showOperationFeedback(context, result);
               }
             },
             child: const Text('Добавить'),
@@ -65,7 +65,7 @@ class _EntityListScaffoldState<T> extends State<EntityListScaffold<T>> {
                     final item = widget.items[_selectedIndex!];
                     final result = await widget.onEdit(item);
                     if (context.mounted) {
-                      await showOperationResultDialog(context, result);
+                      await showOperationFeedback(context, result);
                     }
                   },
             child: const Text('Изменить'),
@@ -79,7 +79,7 @@ class _EntityListScaffoldState<T> extends State<EntityListScaffold<T>> {
                     final item = widget.items[_selectedIndex!];
                     final result = await widget.onRemove(item);
                     if (context.mounted) {
-                      await showOperationResultDialog(context, result);
+                      await showOperationFeedback(context, result);
                     }
                   },
             child: const Text('Удалить'),

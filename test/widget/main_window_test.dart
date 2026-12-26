@@ -15,6 +15,7 @@ void main() {
       ),
     );
     await tester.enterText(find.byKey(const ValueKey('card_name')), 'Тестовый ВК');
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('card_save')));
     await tester.pump();
     expect(registry.getCard().name, 'Тестовый ВК');
