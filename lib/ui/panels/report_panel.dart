@@ -90,53 +90,64 @@ class ReportPanelState extends State<ReportPanel> implements IObserver {
                         ),
                       ),
                     ),
-                    SegmentedButton<_ReportKind>(
-                      expandedInsets: EdgeInsets.zero,
-                      selected: {_kind},
-                      style: SegmentedButton.styleFrom(
-                        selectedBackgroundColor: Colors.transparent,
-                        selectedForegroundColor: scheme.onPrimaryContainer,
-                        backgroundColor: Colors.transparent,
-                        foregroundColor: scheme.onSurfaceVariant,
-                        side: BorderSide.none,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        minimumSize: const Size(0, 48),
-                        padding: EdgeInsets.symmetric(horizontal: small ? 4 : 8),
-                      ),
-                      showSelectedIcon: !small,
-                      segments: [
-                        ButtonSegment(
-                          value: _ReportKind.unassigned,
-                          tooltip: 'Годные без распределения',
-                          label: Text(
-                            small ? 'Годные' : 'Годные без распределения',
-                            key: const ValueKey('report_unassigned'),
+                    ClipPath(
+                      clipper: const _SegmentClipper(),
+                      child: SegmentedButton<_ReportKind>(
+                        expandedInsets: EdgeInsets.zero,
+                        selected: {_kind},
+                        style: SegmentedButton.styleFrom(
+                          selectedBackgroundColor: Colors.transparent,
+                          selectedForegroundColor: scheme.onPrimaryContainer,
+                          backgroundColor: Colors.transparent,
+                          foregroundColor: scheme.onSurfaceVariant,
+                          side: BorderSide.none,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          minimumSize: const Size(0, 48),
+                          padding: EdgeInsets.symmetric(horizontal: small ? 4 : 8),
+                        ),
+                        showSelectedIcon: !small,
+                        segments: [
+                          ButtonSegment(
+                            value: _ReportKind.unassigned,
+                            tooltip: small ? 'Годные без распределения' : null,
+                            label: Text(
+                              small ? 'Годные' : 'Годные без распределения',
+                              key: const ValueKey('report_unassigned'),
+                            ),
                           ),
-                        ),
-                        ButtonSegment(
-                          value: _ReportKind.occupancy,
-                          tooltip: 'Заполненность мест',
-                          label: Text(small ? 'Места' : 'Заполненность мест', key: const ValueKey('report_occupancy')),
-                        ),
-                        ButtonSegment(
-                          value: _ReportKind.card,
-                          enabled: first != null,
-                          tooltip: first == null ? 'Сначала добавьте призывника' : 'Карточка призывника',
-                          label: Text(small ? 'Карточка' : 'Карточка призывника', key: const ValueKey('report_card')),
-                        ),
-                      ],
-                      onSelectionChanged: (selection) {
-                        switch (selection.single) {
-                          case _ReportKind.unassigned:
-                            showUnassigned();
-                          case _ReportKind.occupancy:
-                            showOccupancy();
-                          case _ReportKind.card:
-                            if (first != null) {
-                              showCard(_cardConscriptId ?? first.id);
-                            }
-                        }
-                      },
+                          ButtonSegment(
+                            value: _ReportKind.occupancy,
+                            tooltip: small ? 'Заполненность мест' : null,
+                            label: Text(
+                              small ? 'Места' : 'Заполненность мест',
+                              key: const ValueKey('report_occupancy'),
+                            ),
+                          ),
+                          ButtonSegment(
+                            value: _ReportKind.card,
+                            enabled: first != null,
+                            tooltip: first == null
+                                ? 'Сначала добавьте призывника'
+                                : small
+                                ? 'Карточка призывника'
+                                : null,
+                            label: Text(small ? 'Карточка' : 'Карточка призывника', key: const ValueKey('report_card')),
+                          ),
+                        ],
+                        onSelectionChanged: (selection) {
+                          switch (selection.single) {
+                            case _ReportKind.unassigned:
+                              showUnassigned();
+                            case _ReportKind.occupancy:
+                              showOccupancy();
+                            case _ReportKind.card:
+                              if (first != null) {
+                                showCard(_cardConscriptId ?? first.id);
+                              }
+                          }
+                        },
+                      ),
                     ),
                   ],
                 ),
@@ -161,6 +172,25 @@ class ReportPanelState extends State<ReportPanel> implements IObserver {
       ),
     ),
   );
+}
+
+/// У стандартного SegmentedButton внутренние углы прямые, в том числе у слоя нажатия.
+class _SegmentClipper extends CustomClipper<Path> {
+  const _SegmentClipper();
+
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    final width = size.width / _ReportKind.values.length;
+    for (final kind in _ReportKind.values) {
+      final rect = Rect.fromLTWH(kind.index * width, 0, width, size.height);
+      path.addRRect(RRect.fromRectAndRadius(rect, const Radius.circular(10)));
+    }
+    return path;
+  }
+
+  @override
+  bool shouldReclip(_SegmentClipper oldClipper) => false;
 }
 
 class _ReportBody extends StatelessWidget {
@@ -237,33 +267,39 @@ class _ReportBody extends StatelessWidget {
           return const Text('Призывник не найден');
         }
         final exams = registry.examinationsOf(id);
-        return ListView(
-          key: const ValueKey('report_card_body'),
-          padding: const EdgeInsets.all(24),
-          children: [
-            DropdownButtonFormField<int>(
-              key: const ValueKey('report_person'),
-              isExpanded: true,
-              initialValue: id,
-              decoration: const InputDecoration(labelText: 'Призывник'),
-              items: registry
-                  .listConscripts()
-                  .map(
-                    (person) => DropdownMenuItem(
-                      value: person.id,
-                      child: Text(person.fullName(), overflow: TextOverflow.ellipsis),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (value) {
-                if (value != null) {
-                  onSelect(value);
-                }
-              },
+        return Align(
+          alignment: Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 828),
+            child: ListView(
+              key: const ValueKey('report_card_body'),
+              padding: const EdgeInsets.all(24),
+              children: [
+                DropdownButtonFormField<int>(
+                  key: const ValueKey('report_person'),
+                  isExpanded: true,
+                  initialValue: id,
+                  decoration: const InputDecoration(labelText: 'Призывник'),
+                  items: registry
+                      .listConscripts()
+                      .map(
+                        (person) => DropdownMenuItem(
+                          value: person.id,
+                          child: Text(person.fullName(), overflow: TextOverflow.ellipsis),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      onSelect(value);
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                ConscriptDetails(person: c, exams: exams),
+              ],
             ),
-            const SizedBox(height: 12),
-            ConscriptDetails(person: c, exams: exams),
-          ],
+          ),
         );
     }
   }

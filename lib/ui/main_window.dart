@@ -1,6 +1,10 @@
+import 'dart:io';
+import 'dart:math' show pi;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:oop_kursach/application/commissariat_registry.dart';
 import 'package:oop_kursach/ui/app_theme.dart';
+import 'package:oop_kursach/ui/appearance_settings.dart';
 import 'package:oop_kursach/ui/panels/conscript_panel.dart';
 import 'package:oop_kursach/ui/panels/doctor_panel.dart';
 import 'package:oop_kursach/ui/panels/employee_panel.dart';
@@ -24,7 +28,8 @@ enum _MainSection {
 
 /// Главное окно приложения.
 class MainWindow extends StatefulWidget {
-  const MainWindow({super.key, required this.registry});
+  const MainWindow({super.key, required this.registry, this.appearanceStore});
+  final AppearanceStore? appearanceStore;
 
   final CommissariatRegistry registry;
 
@@ -41,6 +46,10 @@ class MainWindowState extends State<MainWindow> {
   @override
   void initState() {
     super.initState();
+    final settings = widget.appearanceStore?.load() ?? const AppearanceSettings();
+    _dark = settings.dark;
+    _collapsed = settings.collapsed;
+    _overlayOpen = settings.overlayOpen;
     _loadCard();
   }
 
@@ -82,6 +91,23 @@ class MainWindowState extends State<MainWindow> {
     super.dispose();
   }
 
+  void _saveAppearance() {
+    try {
+      widget.appearanceStore?.save(AppearanceSettings(dark: _dark, collapsed: _collapsed, overlayOpen: _overlayOpen));
+    } on FileSystemException catch (error) {
+      debugPrint('Не удалось сохранить настройки интерфейса: $error');
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Не удалось сохранить настройки интерфейса.')));
+    }
+  }
+
+  void _closeOverlay() {
+    if (_overlayOpen) {
+      setState(() => _overlayOpen = false);
+      _saveAppearance();
+    }
+  }
+
   bool _dark = false;
   bool _collapsed = false;
   bool _overlayOpen = false;
@@ -90,7 +116,7 @@ class MainWindowState extends State<MainWindow> {
   Widget build(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width < 980;
     final collapsed = narrow ? !_overlayOpen : _collapsed;
-    final duration = motionDuration(context, 260);
+    final duration = motionDuration(context, 340);
     return AnimatedTheme(
       data: _dark ? commissariatDarkTheme : commissariatTheme,
       duration: motionDuration(context, 320),
@@ -130,7 +156,7 @@ class MainWindowState extends State<MainWindow> {
                     color: Colors.black38,
                     dismissible: true,
                     semanticsLabel: 'Закрыть меню',
-                    onDismiss: () => setState(() => _overlayOpen = false),
+                    onDismiss: _closeOverlay,
                   ),
                 ),
               ),
@@ -141,22 +167,34 @@ class MainWindowState extends State<MainWindow> {
                 duration: duration,
                 curve: Curves.easeInOutCubic,
                 width: collapsed ? 69 : 217,
-                child: _Sidebar(
-                  section: _section,
-                  collapsed: collapsed,
-                  dark: _dark,
-                  onTheme: () => setState(() => _dark = !_dark),
-                  onToggle: () => setState(() {
-                    if (narrow) {
-                      _overlayOpen = !_overlayOpen;
-                    } else {
-                      _collapsed = !_collapsed;
-                    }
-                  }),
-                  onSelect: (section) => setState(() {
-                    _section = section;
-                    _overlayOpen = false;
-                  }),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final progress = ((constraints.maxWidth - 69) / 148).clamp(0.0, 1.0);
+                    return _Sidebar(
+                      expansion: progress,
+                      section: _section,
+                      collapsed: collapsed,
+                      dark: _dark,
+                      onTheme: () {
+                        setState(() => _dark = !_dark);
+                        _saveAppearance();
+                      },
+                      onToggle: () {
+                        setState(() {
+                          if (narrow) {
+                            _overlayOpen = !_overlayOpen;
+                          } else {
+                            _collapsed = !_collapsed;
+                          }
+                        });
+                        _saveAppearance();
+                      },
+                      onSelect: (section) {
+                        setState(() => _section = section);
+                        _closeOverlay();
+                      },
+                    );
+                  },
                 ),
               ),
             ),
@@ -170,6 +208,7 @@ class MainWindowState extends State<MainWindow> {
 class _Sidebar extends StatelessWidget {
   const _Sidebar({
     required this.section,
+    required this.expansion,
     required this.collapsed,
     required this.dark,
     required this.onTheme,
@@ -177,6 +216,7 @@ class _Sidebar extends StatelessWidget {
     required this.onSelect,
   });
   final _MainSection section;
+  final double expansion;
   final bool collapsed, dark;
   final VoidCallback onTheme, onToggle;
   final ValueChanged<_MainSection> onSelect;
@@ -203,13 +243,16 @@ class _Sidebar extends StatelessWidget {
                       dimension: 48,
                       child: Icon(Icons.account_balance_rounded, color: scheme.primary, size: 28),
                     ),
-                    const Expanded(
-                      child: Text(
-                        'Военкомат',
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.clip,
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                    Expanded(
+                      child: Opacity(
+                        opacity: expansion,
+                        child: const Text(
+                          'Военкомат',
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.clip,
+                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ),
                   ],
@@ -243,6 +286,7 @@ class _Sidebar extends StatelessWidget {
                               key: ValueKey('nav_${item.name}'),
                               label: item.label,
                               collapsed: collapsed,
+                              expansion: expansion,
                               icon: AnimatedScale(
                                 duration: duration,
                                 curve: Curves.easeOutBack,
@@ -263,6 +307,7 @@ class _Sidebar extends StatelessWidget {
                 key: const ValueKey('toggle_theme'),
                 label: dark ? 'Светлая тема' : 'Тёмная тема',
                 collapsed: collapsed,
+                expansion: expansion,
                 onTap: onTheme,
                 icon: AnimatedSwitcher(
                   duration: duration,
@@ -275,13 +320,14 @@ class _Sidebar extends StatelessWidget {
               ),
               _SidebarAction(
                 key: const ValueKey('toggle_sidebar'),
-                label: collapsed ? 'Развернуть меню' : 'Свернуть меню',
+                label: 'Свернуть меню',
+                compactLabel: 'Развернуть меню',
                 collapsed: collapsed,
+                expansion: expansion,
                 onTap: onToggle,
-                icon: AnimatedRotation(
-                  turns: collapsed ? 0.5 : 0,
-                  duration: duration,
-                  curve: Curves.easeInOut,
+                icon: Transform.rotate(
+                  key: const ValueKey('sidebar_arrow'),
+                  angle: (1 - expansion) * pi,
                   child: const Icon(Icons.keyboard_double_arrow_left),
                 ),
               ),
@@ -297,13 +343,17 @@ class _SidebarAction extends StatelessWidget {
   const _SidebarAction({
     super.key,
     required this.icon,
+    required this.expansion,
     required this.label,
     required this.collapsed,
     required this.onTap,
     this.selected = false,
+    this.compactLabel,
   });
+  final double expansion;
   final Widget icon;
   final String label;
+  final String? compactLabel;
   final bool collapsed, selected;
   final VoidCallback onTap;
   @override
@@ -315,9 +365,9 @@ class _SidebarAction extends StatelessWidget {
       child: Semantics(
         button: true,
         selected: selected,
-        label: label,
+        label: collapsed ? compactLabel ?? label : label,
         child: Tooltip(
-          message: collapsed ? label : '',
+          message: collapsed ? compactLabel ?? label : '',
           excludeFromSemantics: true,
           child: Material(
             type: MaterialType.transparency,
@@ -335,9 +385,8 @@ class _SidebarAction extends StatelessWidget {
                       ),
                     ),
                     Expanded(
-                      child: AnimatedOpacity(
-                        opacity: collapsed ? 0 : 1,
-                        duration: motionDuration(context, 160),
+                      child: Opacity(
+                        opacity: Curves.easeOut.transform(expansion),
                         child: AnimatedDefaultTextStyle(
                           duration: motionDuration(context, 180),
                           style: TextStyle(
@@ -345,7 +394,7 @@ class _SidebarAction extends StatelessWidget {
                             fontSize: 15,
                             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                           ),
-                          child: Text(label, maxLines: 1, softWrap: false, overflow: TextOverflow.clip),
+                          child: Text(label, maxLines: 1, softWrap: false, overflow: TextOverflow.fade),
                         ),
                       ),
                     ),

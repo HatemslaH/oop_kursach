@@ -351,6 +351,20 @@ void main() {
       expect(Theme.of(tester.element(window)).brightness, Brightness.light);
       await tapVisibleKey(tester, 'toggle_sidebar');
       await shot(tester, binding, '13_appearance', '04_light');
+      final press = await tester.startGesture(tester.getCenter(find.byKey(const ValueKey('report_card'))));
+      await shot(tester, binding, '13_appearance', '05_pressed');
+      await press.up();
+      await tester.pumpAndSettle();
+      await tapVisibleKey(tester, 'report_person');
+      await tester.tap(find.textContaining('Васильев').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Психически здоров.'), findsOneWidget);
+      await shot(tester, binding, '13_appearance', '06_history');
+      await goToNav(tester, 'nav_conscripts');
+      await tester.tap(find.textContaining('Васильев'));
+      await tester.pumpAndSettle();
+      await tapVisibleKey(tester, 'conscripts_card');
+      await shot(tester, binding, '13_appearance', '07_person');
     } finally {
       await bootstrap.dispose();
     }

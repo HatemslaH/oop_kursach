@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oop_kursach/application/commissariat_registry.dart';
 import 'package:oop_kursach/data/seed_data.dart';
 import 'package:oop_kursach/ui/app_theme.dart';
+import 'package:oop_kursach/ui/appearance_settings.dart';
 import 'package:oop_kursach/ui/main_window.dart';
 
 import '../support/test_registry.dart';
@@ -79,7 +82,7 @@ void main() {
     await tap(tester, byKey('report_card'));
     await tap(tester, byKey('report_person'));
     await tap(tester, find.text(second.fullName()).last);
-    expect(find.text('Адрес: ${second.address}'), findsOneWidget);
+    expect(find.text(second.address), findsOneWidget);
   });
 
   testWidgets('смена темы и ширины меню сохраняет запрос и выбор', (tester) async {
@@ -104,6 +107,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 130));
     final middle = width();
+    final transform = tester.widget<Transform>(byKey('sidebar_arrow')).transform;
+    expect(transform.entry(0, 0).abs(), lessThan(1));
+    expect(transform.entry(1, 0).abs(), greaterThan(0));
+    final textOpacity = tester
+        .widget<Opacity>(find.descendant(of: byKey('nav_employees'), matching: find.byType(Opacity)))
+        .opacity;
+    expect(textOpacity, inExclusiveRange(0.0, 1.0));
     await tester.pumpAndSettle();
     expect(middle, greaterThan(width()));
     expect(middle, lessThan(expanded));
@@ -186,5 +196,44 @@ void main() {
     expect(find.text('Тестов Запись 100'), findsOneWidget);
     await tap(tester, find.byTooltip('Очистить поиск'));
     expect(find.text('Тестов Запись 1'), findsOneWidget);
+  });
+
+  testWidgets('тема и положение меню восстанавливаются при повторном запуске', (tester) async {
+    final directory = Directory.systemTemp.createTempSync('appearance_test_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final file = File('${directory.path}/appearance.json');
+    tester.view.physicalSize = const Size(1200, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<void> restart() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: commissariatTheme,
+          home: MainWindow(registry: createTestRegistry(), appearanceStore: AppearanceStore(file)),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await restart();
+    final expanded = tester.getSize(byKey('main_nav')).width;
+    await tap(tester, byKey('toggle_theme'));
+    await tap(tester, byKey('toggle_sidebar'));
+    await restart();
+    expect(Theme.of(tester.element(byKey('main_window'))).brightness, Brightness.dark);
+    expect(tester.getSize(byKey('main_nav')).width, lessThan(expanded));
+    tester.view.physicalSize = const Size(640, 480);
+    await tester.pumpAndSettle();
+    await tap(tester, byKey('toggle_sidebar'));
+    await restart();
+    expect(tester.getSize(byKey('main_nav')).width, expanded);
+    tester.view.physicalSize = const Size(1200, 780);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(byKey('main_nav')).width, lessThan(expanded));
+    file.writeAsStringSync('{');
+    await restart();
+    expect(Theme.of(tester.element(byKey('main_window'))).brightness, Brightness.light);
+    expect(tester.getSize(byKey('main_nav')).width, expanded);
   });
 }
