@@ -41,6 +41,7 @@ Item {
                 model: ["Годные без распределения", "Заполненность мест", "Карточка призывника"]
                 AbstractButton {
                     id: segment
+                    hoverEnabled: true
                     objectName: "report" + index
                     width: (tabs.width - 8) / 3
                     height: 40
@@ -50,7 +51,7 @@ Item {
                     ToolTip.visible: hovered && (!enabled || tabs.width < 720)
                     background: Rectangle {
                         color: win.primary
-                        opacity: segment.down ? .16 : segment.hovered || segment.visualFocus ? .08 : 0
+                        opacity: segment.down ? .26 : segment.hovered || segment.visualFocus ? .15 : 0
                         radius: 10
                     }
                     contentItem: Item {

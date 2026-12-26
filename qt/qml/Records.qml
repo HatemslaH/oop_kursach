@@ -91,6 +91,7 @@ Rectangle {
         }
         delegate: AbstractButton {
             id: tile
+            hoverEnabled: true
             required property var modelData
             required property int index
             objectName: box.kind + "Row" + modelData.id
@@ -104,7 +105,8 @@ Rectangle {
                 Rectangle {
                     anchors.fill: parent
                     radius: tile.index === 0 || tile.index === list.count - 1 ? 14 : 0
-                    color: tile.chosen ? win.selected : tile.hovered || tile.visualFocus ? Qt.alpha(win.primary, .06) : "transparent"
+                    readonly property color base: tile.chosen ? win.selected : win.surface
+                    color: tile.down ? Qt.tint(base, Qt.alpha(win.primary, .24)) : tile.hovered || tile.visualFocus ? Qt.tint(base, Qt.alpha(win.primary, .13)) : base
                     Rectangle {
                         visible: tile.index === 0 && list.count > 1
                         anchors.bottom: parent.bottom

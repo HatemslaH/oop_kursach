@@ -3,6 +3,7 @@ import QtQuick.Controls
 
 TextField {
     id: field
+    hoverEnabled: true
     property string label: ""
     property string symbol: ""
     property string error: ""
@@ -31,7 +32,7 @@ TextField {
         radius: 9
         color: win.surface
         border.width: field.activeFocus ? 2 : 1
-        border.color: field.error ? win.errorColor : field.activeFocus ? win.primary : win.outline
+        border.color: field.error ? win.errorColor : (field.activeFocus || field.hovered) ? win.primary : win.outline
         Glyph {
             x: 0
             width: 48

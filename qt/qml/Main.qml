@@ -329,6 +329,7 @@ ApplicationWindow {
     }
     component MenuEntry: AbstractButton {
         id: entry
+        hoverEnabled: true
         property string symbol
         property bool active: false
         property bool flip: false
@@ -339,7 +340,7 @@ ApplicationWindow {
         ToolTip.delay: 450
         background: Rectangle {
             radius: 10
-            color: entry.down || entry.visualFocus ? win.selected : entry.hovered ? Qt.alpha(win.primary, .08) : "transparent"
+            color: entry.down ? Qt.alpha(win.primary, .25) : entry.hovered || entry.visualFocus ? Qt.alpha(win.primary, .15) : "transparent"
         }
         contentItem: Row {
             Glyph {
@@ -409,23 +410,13 @@ ApplicationWindow {
             interval: 2000
         }
     }
-    Popup {
+    ModalPopup {
         id: failure
         property string message: ""
-        modal: true
-        focus: true
-        anchors.centerIn: Overlay.overlay
         z: 100
         width: Math.min(win.width - 32, Math.max(412, Math.min(560, messageLabel.implicitWidth + 48)))
         padding: 24
         bottomPadding: 20
-        Overlay.modal: Rectangle {
-            color: "#52000000"
-        }
-        background: Rectangle {
-            color: win.surface
-            radius: 16
-        }
         contentItem: Column {
             spacing: 20
             Glyph {

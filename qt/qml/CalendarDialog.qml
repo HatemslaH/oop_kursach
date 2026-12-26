@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import "Icons.js" as Icons
 
-Popup {
+ModalPopup {
     id: picker
     signal selected(string value)
     property date day: new Date()
@@ -15,16 +15,9 @@ Popup {
         monthBox.currentIndex = day.getMonth();
         open();
     }
-    modal: true
-    focus: true
-    anchors.centerIn: Overlay.overlay
     width: 350
     height: Math.min(win.height - 20, 430)
     padding: 16
-    background: Rectangle {
-        radius: 16
-        color: win.surface
-    }
     contentItem: Column {
         spacing: 8
         LabelText {
@@ -72,6 +65,10 @@ Popup {
             month: Math.max(0, monthBox.currentIndex)
             delegate: LabelText {
                 objectName: "day" + model.month + "_" + model.day
+                HoverHandler {
+                    id: dayHover
+                    enabled: model.date <= picker.today
+                }
                 text: model.day
                 horizontalAlignment: Text.AlignHCenter
                 opacity: model.month === grid.month && model.date <= picker.today ? 1 : .3
@@ -80,8 +77,8 @@ Popup {
                 Rectangle {
                     anchors.fill: parent
                     radius: 18
-                    visible: parent.current
-                    color: win.primary
+                    visible: parent.current || dayHover.hovered
+                    color: parent.current ? win.primary : win.secondary
                     z: -1
                 }
             }

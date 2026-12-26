@@ -4,6 +4,7 @@ import "Icons.js" as Icons
 
 ComboBox {
     id: box
+    hoverEnabled: true
     property string label: ""
     property string error: ""
     width: parent.width
@@ -35,7 +36,7 @@ ComboBox {
     background: Rectangle {
         radius: 9
         color: win.surface
-        border.color: box.error ? win.errorColor : box.activeFocus ? win.primary : win.outline
+        border.color: box.error ? win.errorColor : (box.activeFocus || box.hovered) ? win.primary : win.outline
         border.width: box.activeFocus ? 2 : 1
         Rectangle {
             x: 16
@@ -54,6 +55,7 @@ ComboBox {
         }
     }
     delegate: ItemDelegate {
+        hoverEnabled: true
         objectName: box.objectName + "Option" + index
         width: box.width
         height: 48

@@ -3,6 +3,7 @@ import QtQuick.Controls
 
 Button {
     id: b
+    hoverEnabled: true
     property string symbol: ""
     property bool flatStyle: false
     property bool tonal: false
@@ -39,7 +40,7 @@ Button {
             anchors.fill: parent
             radius: 9
             color: b.foreground
-            opacity: b.down ? .16 : b.hovered ? .08 : 0
+            opacity: b.down ? .28 : b.hovered ? .17 : 0
             Behavior on opacity {
                 NumberAnimation {
                     duration: 110

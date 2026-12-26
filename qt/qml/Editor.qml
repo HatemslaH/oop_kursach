@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import "Icons.js" as Icons
 
-Popup {
+ModalPopup {
     id: editor
     required property string kind
     required property var record
@@ -30,21 +30,11 @@ Popup {
             remove: "Удалить запись?"
         };
     }
-    modal: true
-    focus: true
-    anchors.centerIn: Overlay.overlay
     closePolicy: person ? Popup.CloseOnEscape : Popup.CloseOnEscape | Popup.CloseOnPressOutside
     width: Math.min(win.width - 32, assignment || kind === "details" ? 568 : kind === "exam" ? 528 : 508)
     height: Math.min(win.height - 24, heading.height + body.height + footer.height + 104)
     padding: 24
     bottomPadding: 20
-    background: Rectangle {
-        color: win.surface
-        radius: 16
-    }
-    Overlay.modal: Rectangle {
-        color: "#52000000"
-    }
     enter: Transition {
         NumberAnimation {
             property: "opacity"
@@ -282,6 +272,11 @@ Popup {
                 }
                 CheckBox {
                     id: minor
+                    hoverEnabled: true
+                    background: Rectangle {
+                        radius: 9
+                        color: minor.hovered ? win.secondary : "transparent"
+                    }
                     visible: editor.kind === "post"
                     checked: !!editor.record.accepts_minor_limits
                     height: 48
@@ -356,13 +351,14 @@ Popup {
                     radius: 9
                     color: win.surface
                     border.width: conclusion.activeFocus ? 2 : 1
-                    border.color: conclusion.activeFocus ? win.primary : win.outline
+                    border.color: (conclusion.activeFocus || conclusion.hovered) ? win.primary : win.outline
                     ScrollView {
                         anchors.fill: parent
                         anchors.margins: 12
                         clip: true
                         TextArea {
                             id: conclusion
+                            hoverEnabled: true
                             objectName: "conclusion"
                             font.pixelSize: 16
                             color: win.ink

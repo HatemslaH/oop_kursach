@@ -12,6 +12,7 @@ class Scenarios : public QObject {
     Q_OBJECT
     QTemporaryDir dir;
     QQuickWindow *window = nullptr;
+
     QQuickItem *find(QString name, QQuickItem *parent = nullptr) {
         if (!parent)
             parent = window->contentItem();
@@ -24,6 +25,7 @@ class Scenarios : public QObject {
                 return result;
         return nullptr;
     }
+
     void click(QString name) {
         QTRY_VERIFY2_WITH_TIMEOUT(find(name), qPrintable(name), 1000);
         auto item = find(name);
@@ -32,12 +34,15 @@ class Scenarios : public QObject {
                           item->mapToScene(item->boundingRect().center()).toPoint());
         QTest::qWait(240);
     }
+
     void capture(QString name) {
         auto dest = qEnvironmentVariable("SCREENSHOT_DIR");
         if (!dest.isEmpty())
             QVERIFY(window->grabWindow().save(dest + "/" + name + ".png"));
     }
+
   private slots:
+
     void initTestCase() {
         QVERIFY(dir.isValid());
         qputenv("XDG_CONFIG_HOME", dir.path().toUtf8());
@@ -45,6 +50,7 @@ class Scenarios : public QObject {
         QQuickStyle::setStyle("Basic");
         QFontDatabase::addApplicationFont(":/icons.otf");
     }
+
     void rules() {
         Registry db;
         db.open(":memory:", false, true);
@@ -86,6 +92,7 @@ class Scenarios : public QObject {
         QVERIFY(ok("assign", order));
         QCOMPARE(db.data()["assignment"].toList().last().toMap()["post_id"].toInt(), 6);
     }
+
     void persistence() {
         auto path = dir.filePath("db");
         QVariantMap row{
@@ -112,6 +119,41 @@ class Scenarios : public QObject {
         db.open(path, true, false);
         QVERIFY(db.data()["employee"].toList().isEmpty());
     }
+
+    void pointerAndModalBarrier() {
+        Registry db;
+        db.open(":memory:", false, true);
+        QQmlApplicationEngine engine;
+        engine.rootContext()->setContextProperty("registry", &db);
+        engine.load(QUrl("qrc:/qml/Main.qml"));
+        QVERIFY(!engine.rootObjects().isEmpty());
+        window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+        QTest::qWait(400);
+        auto verifyHover = [&](QString name) {
+            auto item = find(name);
+            QVERIFY(item);
+            const auto center = item->mapToScene(item->boundingRect().center()).toPoint();
+            const auto sample = item->mapToScene(QPointF(8, item->height() / 2)).toPoint();
+            const auto before = window->grabWindow().pixelColor(sample);
+            QTest::mouseMove(window, center);
+            QTRY_VERIFY(item->property("hovered").toBool());
+            QTRY_VERIFY(window->grabWindow().pixelColor(sample) != before);
+        };
+        verifyHover("menu1");
+        click("menu1");
+        verifyHover("employeeRow1");
+        verifyHover("employee0");
+        const auto background = [&] { return window->grabWindow().pixelColor(20, 410).lightness(); };
+        const int initial = background();
+        click("employee0");
+        QVERIFY(background() < initial * 0.7);
+        click("menu3");
+        QCOMPARE(window->property("section").toInt(), 1);
+        QVERIFY(find("lastName"));
+        click("dismiss");
+        QTRY_COMPARE(background(), initial);
+    }
+
     void desktop() {
         Registry db;
         db.open(":memory:", false, true);
