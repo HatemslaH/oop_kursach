@@ -1,11 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oop_kursach/application/commissariat_registry.dart';
 import 'package:oop_kursach/application/i_observer.dart';
-import 'package:oop_kursach/domain/enums/conscript_status.dart';
-import 'package:oop_kursach/domain/enums/fitness_category.dart';
+import 'package:oop_kursach/ui/widgets/conscript_details.dart';
 import 'package:oop_kursach/ui/widgets/ui_layout.dart';
 
-enum _ReportKind { none, unassigned, occupancy, card }
+enum _ReportKind { unassigned, occupancy, card }
 
 class ReportPanel extends StatefulWidget {
   const ReportPanel({super.key, required this.registry});
@@ -17,7 +16,7 @@ class ReportPanel extends StatefulWidget {
 }
 
 class ReportPanelState extends State<ReportPanel> implements IObserver {
-  _ReportKind _kind = _ReportKind.none;
+  _ReportKind _kind = _ReportKind.unassigned;
   int? _cardConscriptId;
 
   @override
@@ -57,36 +56,151 @@ class ReportPanelState extends State<ReportPanel> implements IObserver {
   Widget build(BuildContext context) => SectionColumn(
     title: 'Отчёты',
     actions: [
-      FilledButton.tonalIcon(
-        key: const ValueKey('report_unassigned'),
-        onPressed: showUnassigned,
-        icon: const Icon(Icons.person_search_outlined, size: 20),
-        label: const Text('Годные нераспределённые'),
-      ),
-      FilledButton.tonalIcon(
-        key: const ValueKey('report_occupancy'),
-        onPressed: showOccupancy,
-        icon: const Icon(Icons.event_seat_outlined, size: 20),
-        label: const Text('Заполненность мест'),
-      ),
-      FilledButton.tonalIcon(
-        key: const ValueKey('report_card'),
-        onPressed: widget.registry.listConscripts().isEmpty
-            ? null
-            : () => showCard(widget.registry.listConscripts().first.id),
-        icon: const Icon(Icons.badge_outlined, size: 20),
-        label: const Text('Карточка первого призывника'),
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final scheme = Theme.of(context).colorScheme;
+          final small = constraints.maxWidth < 720;
+          final first = widget.registry.listConscripts().firstOrNull;
+          return ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 780),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: scheme.surface,
+                border: Border.all(color: scheme.outlineVariant),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: AnimatedAlign(
+                        alignment: Alignment(_kind.index - 1.0, 0),
+                        curve: Curves.easeInOutCubic,
+                        duration: motionDuration(context, 230),
+                        child: FractionallySizedBox(
+                          widthFactor: 1 / _ReportKind.values.length,
+                          heightFactor: 1,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: scheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    ClipPath(
+                      clipper: const _SegmentClipper(),
+                      child: SegmentedButton<_ReportKind>(
+                        expandedInsets: EdgeInsets.zero,
+                        selected: {_kind},
+                        style: SegmentedButton.styleFrom(
+                          selectedBackgroundColor: Colors.transparent,
+                          selectedForegroundColor: scheme.onPrimaryContainer,
+                          backgroundColor: Colors.transparent,
+                          foregroundColor: scheme.onSurfaceVariant,
+                          side: BorderSide.none,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          minimumSize: const Size(0, 48),
+                          padding: EdgeInsets.symmetric(horizontal: small ? 4 : 8),
+                        ),
+                        showSelectedIcon: !small,
+                        segments: [
+                          ButtonSegment(
+                            value: _ReportKind.unassigned,
+                            tooltip: small ? 'Годные без распределения' : null,
+                            label: Text(
+                              small ? 'Годные' : 'Годные без распределения',
+                              key: const ValueKey('report_unassigned'),
+                            ),
+                          ),
+                          ButtonSegment(
+                            value: _ReportKind.occupancy,
+                            tooltip: small ? 'Заполненность мест' : null,
+                            label: Text(
+                              small ? 'Места' : 'Заполненность мест',
+                              key: const ValueKey('report_occupancy'),
+                            ),
+                          ),
+                          ButtonSegment(
+                            value: _ReportKind.card,
+                            enabled: first != null,
+                            tooltip: first == null
+                                ? 'Сначала добавьте призывника'
+                                : small
+                                ? 'Карточка призывника'
+                                : null,
+                            label: Text(small ? 'Карточка' : 'Карточка призывника', key: const ValueKey('report_card')),
+                          ),
+                        ],
+                        onSelectionChanged: (selection) {
+                          switch (selection.single) {
+                            case _ReportKind.unassigned:
+                              showUnassigned();
+                            case _ReportKind.occupancy:
+                              showOccupancy();
+                            case _ReportKind.card:
+                              if (first != null) {
+                                showCard(_cardConscriptId ?? first.id);
+                              }
+                          }
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     ],
     body: Card(
       clipBehavior: Clip.antiAlias,
-      child: _ReportBody(kind: _kind, registry: widget.registry, cardConscriptId: _cardConscriptId),
+      child: PanelTransition(
+        child: KeyedSubtree(
+          key: ValueKey(_kind),
+          child: _ReportBody(
+            onSelect: showCard,
+            kind: _kind,
+            registry: widget.registry,
+            cardConscriptId: _cardConscriptId,
+          ),
+        ),
+      ),
     ),
   );
 }
 
+/// У стандартного SegmentedButton внутренние углы прямые, в том числе у слоя нажатия.
+class _SegmentClipper extends CustomClipper<Path> {
+  const _SegmentClipper();
+
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    final width = size.width / _ReportKind.values.length;
+    for (final kind in _ReportKind.values) {
+      final rect = Rect.fromLTWH(kind.index * width, 0, width, size.height);
+      path.addRRect(RRect.fromRectAndRadius(rect, const Radius.circular(10)));
+    }
+    return path;
+  }
+
+  @override
+  bool shouldReclip(_SegmentClipper oldClipper) => false;
+}
+
 class _ReportBody extends StatelessWidget {
-  const _ReportBody({required this.kind, required this.registry, required this.cardConscriptId});
+  final ValueChanged<int> onSelect;
+  const _ReportBody({
+    required this.onSelect,
+    required this.kind,
+    required this.registry,
+    required this.cardConscriptId,
+  });
 
   final _ReportKind kind;
   final CommissariatRegistry registry;
@@ -95,25 +209,10 @@ class _ReportBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     switch (kind) {
-      case _ReportKind.none:
-        final theme = Theme.of(context);
-        return Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.assessment_outlined, size: 40, color: theme.colorScheme.onSurfaceVariant),
-              const SizedBox(height: 12),
-              Text(
-                'Выберите отчёт',
-                style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-            ],
-          ),
-        );
       case _ReportKind.unassigned:
         final items = registry.unassignedFitConscripts();
         if (items.isEmpty) {
-          return const Center(child: Text('Нет записей'));
+          return const Center(child: Text('Нет годных призывников без распределения', textAlign: TextAlign.center));
         }
         return ListView.separated(
           key: const ValueKey('report_unassigned_list'),
@@ -131,7 +230,7 @@ class _ReportBody extends StatelessWidget {
       case _ReportKind.occupancy:
         final posts = registry.allPosts();
         if (posts.isEmpty) {
-          return const Center(child: Text('Нет записей'));
+          return const Center(child: Text('В частях пока нет мест службы'));
         }
         return ListView.separated(
           key: const ValueKey('report_occupancy_list'),
@@ -143,7 +242,18 @@ class _ReportBody extends StatelessWidget {
             return ListTile(
               leading: const LeadingMark.icon(Icons.event_seat_outlined),
               title: Text('${unit?.number ?? '?'} — ${p.postTitle}'),
-              subtitle: Text('Всего ${p.slotCount}, свободно ${p.openSlots()}'),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [
+                  Text('Занято ${p.assignedCount} из ${p.slotCount} · Свободно ${p.openSlots()}'),
+                  LinearProgressIndicator(
+                    value: p.slotCount > 0 ? p.assignedCount / p.slotCount : 0,
+                    minHeight: 6,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ],
+              ),
             );
           },
         );
@@ -157,27 +267,39 @@ class _ReportBody extends StatelessWidget {
           return const Text('Призывник не найден');
         }
         final exams = registry.examinationsOf(id);
-        final theme = Theme.of(context);
-        return ListView(
-          key: const ValueKey('report_card_body'),
-          padding: const EdgeInsets.all(24),
-          children: [
-            Text(c.fullName(), style: theme.textTheme.titleLarge),
-            const SizedBox(height: 12),
-            Text('Категория: ${c.fitness?.displayLetter ?? '—'}', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text('Статус: ${c.status.label}'),
-            const SizedBox(height: 20),
-            Text('Осмотры', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 8),
-            if (exams.isEmpty) const Text('Нет осмотров'),
-            ...exams.map(
-              (e) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text('${e.doctor.fullName()}: ${e.partialFitness.displayLetter} — ${e.conclusion}'),
-              ),
+        return Align(
+          alignment: Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 828),
+            child: ListView(
+              key: const ValueKey('report_card_body'),
+              padding: const EdgeInsets.all(24),
+              children: [
+                DropdownButtonFormField<int>(
+                  key: const ValueKey('report_person'),
+                  isExpanded: true,
+                  initialValue: id,
+                  decoration: const InputDecoration(labelText: 'Призывник'),
+                  items: registry
+                      .listConscripts()
+                      .map(
+                        (person) => DropdownMenuItem(
+                          value: person.id,
+                          child: Text(person.fullName(), overflow: TextOverflow.ellipsis),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      onSelect(value);
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                ConscriptDetails(person: c, exams: exams),
+              ],
             ),
-          ],
+          ),
         );
     }
   }

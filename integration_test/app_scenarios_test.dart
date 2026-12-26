@@ -25,7 +25,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('card_save')));
       await pumpForOperationResultDialog(tester);
       await shot(tester, binding, '01_commissariat_card', '03_saved_dialog');
-      expect(find.text('Готово'), findsOneWidget);
+      expect(find.text('Карточка военкомата сохранена.'), findsOneWidget);
       await dismissOperationResultDialog(tester);
 
       // F2 — сотрудники
@@ -51,8 +51,6 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('field_lastName')), 'Рябов');
       await tester.enterText(find.byKey(const ValueKey('field_firstName')), 'Илья');
       await shot(tester, binding, '02_employees', '05_edit_form');
-      await tester.tap(find.byKey(const ValueKey('btn_dialog_ok')));
-      await tester.pumpAndSettle();
       await pickStaffRole(tester, 'Делопроизводитель');
       await pickPhone(tester, '+7 900 555-01-02');
       await pumpForOperationResultDialog(tester);
@@ -69,6 +67,8 @@ void main() {
       await tester.pumpAndSettle();
       await shot(tester, binding, '02_employees', '07_before_delete');
       await tester.tap(find.byKey(const ValueKey('employees_remove')));
+      await tester.pumpAndSettle();
+      await tapVisibleKey(tester, 'confirm_remove');
       await pumpForOperationResultDialog(tester);
       await shot(tester, binding, '02_employees', '08_after_delete_dialog');
       await dismissOperationResultDialog(tester);
@@ -98,8 +98,6 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('doctors_edit')));
       await tester.pumpAndSettle();
       await shot(tester, binding, '03_doctors', '04_edit_form');
-      await tester.tap(find.byKey(const ValueKey('btn_dialog_ok')));
-      await tester.pumpAndSettle();
       await tapDialogOk(tester);
       await pumpForOperationResultDialog(tester);
       await shot(tester, binding, '03_doctors', '05_after_edit_dialog');
@@ -122,8 +120,6 @@ void main() {
       await tester.tap(find.textContaining('Тестов'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('conscripts_edit')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('btn_dialog_ok')));
       await tester.pumpAndSettle();
       await shot(tester, binding, '04_conscripts', '04_edit_extra_form');
       await tapDialogOk(tester);
@@ -268,6 +264,8 @@ void main() {
       await tester.pumpAndSettle();
       await shot(tester, binding, '12_delete_guards', '01_doctor_selected');
       await tester.tap(find.byKey(const ValueKey('doctors_remove')));
+      await tester.pumpAndSettle();
+      await tapVisibleKey(tester, 'confirm_remove');
       await pumpForOperationResultDialog(tester);
       expect(find.textContaining('осмотры'), findsOneWidget);
       await shot(tester, binding, '12_delete_guards', '02_doctor_guard_dialog');
@@ -278,6 +276,8 @@ void main() {
       await tester.pumpAndSettle();
       await shot(tester, binding, '12_delete_guards', '03_employee_selected');
       await tester.tap(find.byKey(const ValueKey('employees_remove')));
+      await tester.pumpAndSettle();
+      await tapVisibleKey(tester, 'confirm_remove');
       await pumpForOperationResultDialog(tester);
       await shot(tester, binding, '12_delete_guards', '04_employee_guard_dialog');
       await dismissOperationResultDialog(tester);
@@ -287,6 +287,8 @@ void main() {
       await tester.pumpAndSettle();
       await shot(tester, binding, '12_delete_guards', '05_conscript_selected');
       await tester.tap(find.byKey(const ValueKey('conscripts_remove')));
+      await tester.pumpAndSettle();
+      await tapVisibleKey(tester, 'confirm_remove');
       await pumpForOperationResultDialog(tester);
       await shot(tester, binding, '12_delete_guards', '06_conscript_guard_dialog');
       await dismissOperationResultDialog(tester);
@@ -298,6 +300,8 @@ void main() {
       await tester.pumpAndSettle();
       await shot(tester, binding, '12_delete_guards', '07_unit_selected');
       await tapVisibleKey(tester, 'units_remove');
+      await tester.pumpAndSettle();
+      await tapVisibleKey(tester, 'confirm_remove');
       await pumpForOperationResultDialog(tester);
       await shot(tester, binding, '12_delete_guards', '08_unit_guard_dialog');
       await dismissOperationResultDialog(tester);
@@ -313,9 +317,54 @@ void main() {
       await tester.pumpAndSettle();
       await shot(tester, binding, '12_delete_guards', '09_post_selected');
       await tapVisibleKey(tester, 'posts_remove');
+      await tester.pumpAndSettle();
+      await tapVisibleKey(tester, 'confirm_remove');
       await pumpForOperationResultDialog(tester);
       await shot(tester, binding, '12_delete_guards', '10_post_guard_dialog');
       await dismissOperationResultDialog(tester);
+    } finally {
+      await bootstrap.dispose();
+    }
+  });
+
+  testWidgets('Тёмная тема, свёрнутое меню и смена отчёта', (tester) async {
+    configureDesktopSurface(tester);
+    final bootstrap = await bootJourneyApp(dbFile: '.data/integration_theme.db', seed: true);
+    try {
+      await tester.pumpWidget(journeyApp(bootstrap));
+      await tester.pumpAndSettle();
+      await tapVisibleKey(tester, 'toggle_theme');
+      final window = find.byKey(const ValueKey('main_window'));
+      expect(Theme.of(tester.element(window)).brightness, Brightness.dark);
+      await goToNav(tester, 'nav_conscripts');
+      await shot(tester, binding, '13_appearance', '01_dark');
+      await tapVisibleKey(tester, 'toggle_sidebar');
+      await goToNav(tester, 'nav_units');
+      await tester.tap(find.textContaining('12345'));
+      await tester.pumpAndSettle();
+      await shot(tester, binding, '13_appearance', '02_units');
+      await goToNav(tester, 'nav_reports');
+      await tapVisibleKey(tester, 'report_occupancy');
+      expect(find.byKey(const ValueKey('report_occupancy_list')), findsOneWidget);
+      await shot(tester, binding, '13_appearance', '03_occupancy');
+      await tapVisibleKey(tester, 'toggle_theme');
+      expect(Theme.of(tester.element(window)).brightness, Brightness.light);
+      await tapVisibleKey(tester, 'toggle_sidebar');
+      await shot(tester, binding, '13_appearance', '04_light');
+      final press = await tester.startGesture(tester.getCenter(find.byKey(const ValueKey('report_card'))));
+      await shot(tester, binding, '13_appearance', '05_pressed');
+      await press.up();
+      await tester.pumpAndSettle();
+      await tapVisibleKey(tester, 'report_person');
+      await tester.tap(find.textContaining('Васильев').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Психически здоров.'), findsOneWidget);
+      await shot(tester, binding, '13_appearance', '06_history');
+      await goToNav(tester, 'nav_conscripts');
+      await tester.tap(find.textContaining('Васильев'));
+      await tester.pumpAndSettle();
+      await tapVisibleKey(tester, 'conscripts_card');
+      await shot(tester, binding, '13_appearance', '07_person');
     } finally {
       await bootstrap.dispose();
     }

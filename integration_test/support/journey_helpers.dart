@@ -14,6 +14,7 @@ Future<AppBootstrap> bootJourneyApp({required String dbFile, bool seed = false})
 Widget journeyApp(AppBootstrap bootstrap) => RepaintBoundary(
   key: const ValueKey('screenshot_root'),
   child: MaterialApp(
+    debugShowCheckedModeBanner: false,
     theme: commissariatTheme,
     home: MainWindow(registry: bootstrap.registry),
   ),
@@ -64,25 +65,23 @@ Future<void> fillPersonDialog(
   await tester.enterText(find.byKey(const ValueKey('field_lastName')), lastName);
   await tester.enterText(find.byKey(const ValueKey('field_firstName')), firstName);
   if (middleName.isNotEmpty) {
-    final fields = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
-    await tester.enterText(fields.at(2), middleName);
+    await tester.enterText(find.byKey(const ValueKey('field_middleName')), middleName);
   }
-  await tester.tap(find.byKey(const ValueKey('btn_dialog_ok')));
-  await tester.pumpAndSettle();
 }
 
 Future<void> pickStaffRole(WidgetTester tester, String roleLabel) async {
-  await tester.tap(find.text(roleLabel));
+  await tapVisibleKey(tester, 'field_role');
+  await tester.tap(find.text(roleLabel).last);
   await tester.pumpAndSettle();
 }
 
 Future<void> pickPhone(WidgetTester tester, String phone) async {
   await tester.enterText(find.byKey(const ValueKey('field_phone')), phone);
-  await tester.tap(find.widgetWithText(FilledButton, 'OK'));
+  await tester.tap(find.widgetWithText(FilledButton, 'Сохранить'));
   await tester.pumpAndSettle();
 }
 
 Future<void> tapDialogOk(WidgetTester tester) async {
-  await tester.tap(find.widgetWithText(FilledButton, 'OK'));
+  await tester.tap(find.widgetWithText(FilledButton, 'Сохранить'));
   await tester.pumpAndSettle();
 }

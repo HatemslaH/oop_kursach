@@ -23,131 +23,99 @@ class EmployeePanelState extends State<EmployeePanel> {
 
   List<Employee> _items() => widget.registry.listEmployees();
 
-  Future<void> add() async {
-    final person = await showPersonFieldsDialog(context: context, title: 'Новый сотрудник');
-    if (person == null || !mounted) {
-      return;
+  String _query = '';
+  Future<void> add() => _form();
+  Future<void> edit() async {
+    final item = _items().where((e) => e.id == selectedId).firstOrNull;
+    if (item != null) {
+      await _form(item);
     }
-    final role = await _pickRole();
-    if (role == null) {
-      return;
-    }
-    final phone = await _pickPhone();
-    if (phone == null || !mounted) {
-      return;
-    }
-    await showOperationResultDialog(
-      context,
-      widget.registry.addEmployee(
-        lastName: person.lastName,
-        firstName: person.firstName,
-        middleName: person.middleName,
-        birthDate: person.birthDate,
-        role: role,
-        phone: phone,
-      ),
-    );
-    setState(() {});
   }
 
-  Future<void> edit() async {
-    final employee = _items().where((e) => e.id == selectedId).firstOrNull;
-    if (employee == null) {
-      return;
-    }
-    final person = await showPersonFieldsDialog(
+  Future<void> _form([Employee? existing]) async {
+    var role = existing?.role;
+    var phone = existing?.phone ?? '';
+
+    final result = await showPersonFieldsDialog(
       context: context,
-      title: 'Редактировать сотрудника',
-      lastName: employee.lastName,
-      firstName: employee.firstName,
-      middleName: employee.middleName,
-      birthDate: employee.birthDate,
+      title: existing == null ? 'Новый сотрудник' : 'Редактировать сотрудника',
+      person: existing,
+      fields: [
+        DropdownButtonFormField<StaffRole>(
+          key: const ValueKey('field_role'),
+          initialValue: role,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Должность'),
+          items: StaffRole.values.map((r) => DropdownMenuItem(value: r, child: Text(r.label))).toList(),
+          onChanged: (v) => role = v,
+          validator: (v) => v == null ? 'Выберите должность' : null,
+        ),
+        TextFormField(
+          key: const ValueKey('field_phone'),
+          initialValue: phone,
+          keyboardType: TextInputType.phone,
+          decoration: const InputDecoration(labelText: 'Телефон'),
+          onChanged: (v) => phone = v,
+        ),
+      ],
+      save: (person) => existing == null
+          ? widget.registry.addEmployee(
+              lastName: person.lastName,
+              firstName: person.firstName,
+              middleName: person.middleName,
+              birthDate: person.birthDate,
+              role: role!,
+              phone: phone,
+            )
+          : widget.registry.updateEmployee(
+              id: existing.id,
+              lastName: person.lastName,
+              firstName: person.firstName,
+              middleName: person.middleName,
+              birthDate: person.birthDate,
+              role: role!,
+              phone: phone,
+            ),
     );
-    if (person == null || !mounted) {
+    if (result == null || !mounted) {
       return;
     }
-    final role = await _pickRole(initial: employee.role);
-    if (role == null) {
-      return;
-    }
-    final phone = await _pickPhone(initial: employee.phone);
-    if (phone == null || !mounted) {
-      return;
-    }
-    await showOperationResultDialog(
-      context,
-      widget.registry.updateEmployee(
-        id: employee.id,
-        lastName: person.lastName,
-        firstName: person.firstName,
-        middleName: person.middleName,
-        birthDate: person.birthDate,
-        role: role,
-        phone: phone,
-      ),
-    );
-    setState(() {});
+    setState(() {
+      _query = '';
+    });
+    await showOperationFeedback(context, result);
   }
 
   Future<void> remove() async {
-    if (selectedId == null) {
+    final item = _items().where((e) => e.id == selectedId).firstOrNull;
+    if (item == null || !await confirmRemoval(context, item.fullName()) || !mounted) {
       return;
     }
-    await showOperationResultDialog(context, widget.registry.removeEmployee(selectedId!));
-    setState(() => selectedId = null);
+    final result = widget.registry.removeEmployee(item.id);
+    if (result.success) {
+      setState(() => selectedId = null);
+    }
+    await showOperationFeedback(context, result);
   }
 
   void close() {}
 
-  Future<StaffRole?> _pickRole({StaffRole? initial}) async => showDialog<StaffRole>(
-    context: context,
-    builder: (context) => SimpleDialog(
-      title: const Text('Должность'),
-      contentPadding: const EdgeInsets.fromLTRB(8, 12, 8, 16),
-      children: StaffRole.values
-          .map(
-            (r) => SimpleDialogOption(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-              onPressed: () => Navigator.pop(context, r),
-              child: Text(r.label),
-            ),
-          )
-          .toList(),
-    ),
-  );
-
-  Future<String?> _pickPhone({String initial = ''}) async {
-    final ctrl = TextEditingController(text: initial);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Телефон'),
-        content: SizedBox(
-          width: 360,
-          child: TextField(
-            key: const ValueKey('field_phone'),
-            controller: ctrl,
-            keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'Телефон'),
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Отмена')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('OK')),
-        ],
-      ),
-    );
-    if (ok == true) {
-      return ctrl.text;
-    }
-    return null;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final items = _items();
+    final all = _items();
+    final items = all.where((x) => matchesSearch('${x.fullName()} ${x.role.label} ${x.phone}', _query)).toList();
     return SectionColumn(
       title: 'Сотрудники',
+      search: ListSearch(
+        query: _query,
+        hint: 'ФИО, должность или телефон',
+        count: items.length,
+        total: all.length,
+        onChanged: (value) => setState(() {
+          _query = value;
+          selectedId = null;
+        }),
+      ),
       actions: [
         FilledButton.icon(
           key: const ValueKey('employees_add'),
@@ -170,16 +138,18 @@ class EmployeePanelState extends State<EmployeePanel> {
       ],
       body: EntityListCard(
         listKey: const ValueKey('employees_list'),
-        itemCount: items.length,
+        ids: items.map((item) => item.id).toList(),
+        emptyText: all.isEmpty ? 'Добавьте первого сотрудника' : 'Ничего не найдено. Измените запрос.',
         itemBuilder: (context, index) {
           final e = items[index];
           final selected = selectedId == e.id;
           return ListTile(
             key: ValueKey('employee_${e.id}'),
             selected: selected,
+            trailing: SelectionMark(selected),
             leading: LeadingMark.letter(nameInitial(e.fullName())),
             title: Text(e.fullName()),
-            subtitle: Text('${e.role.label}, ${e.phone}'),
+            subtitle: Text([e.role.label, if (e.phone.isNotEmpty) e.phone].join(' · ')),
             onTap: () => setState(() => selectedId = e.id),
           );
         },

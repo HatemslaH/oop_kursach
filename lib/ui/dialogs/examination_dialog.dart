@@ -29,7 +29,7 @@ class ExaminationDialog {
 
   Future<void> confirm(BuildContext context) async {
     if (doctorId == null || fitness == null || conclusion.trim().isEmpty) {
-      await showOperationResultDialog(context, OperationResult.fail('Заполните врача, категорию и заключение.'));
+      await showOperationFeedback(context, OperationResult.fail('Заполните врача, категорию и заключение.'));
       return;
     }
     final result = _registry.registerExamination(
@@ -39,7 +39,7 @@ class ExaminationDialog {
       partialFitness: fitness!,
       conclusion: conclusion,
     );
-    await showOperationResultDialog(context, result);
+    await showOperationFeedback(context, result);
     if (result.success && context.mounted) {
       dismiss(context);
     }
@@ -68,7 +68,14 @@ class _ExaminationDialogWidgetState extends State<_ExaminationDialogWidget> {
   }
 
   @override
+  void dispose() {
+    _conclusionCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final person = widget.dialog._registry.listConscripts().firstWhere((p) => p.id == widget.dialog._conscriptId);
     final doctors = widget.dialog._registry.listDoctors();
     return AlertDialog(
       key: const ValueKey('examination_dialog'),
@@ -76,6 +83,8 @@ class _ExaminationDialogWidgetState extends State<_ExaminationDialogWidget> {
       content: spacedDialogBody(
         width: 480,
         children: [
+          Text(person.fullName(), style: Theme.of(context).textTheme.titleMedium),
+          if (doctors.isEmpty) const Text('Сначала добавьте врача в разделе «Врачи».'),
           DropdownButtonFormField<int>(
             key: const ValueKey('exam_doctor'),
             initialValue: widget.dialog.doctorId,
@@ -111,7 +120,7 @@ class _ExaminationDialogWidgetState extends State<_ExaminationDialogWidget> {
         ),
         FilledButton(
           key: const ValueKey('exam_confirm'),
-          onPressed: () => widget.dialog.confirm(widget.dialogContext),
+          onPressed: doctors.isEmpty ? null : () => widget.dialog.confirm(widget.dialogContext),
           child: const Text('Сохранить'),
         ),
       ],

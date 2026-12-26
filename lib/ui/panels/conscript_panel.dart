@@ -6,6 +6,7 @@ import 'package:oop_kursach/domain/enums/conscript_status.dart';
 import 'package:oop_kursach/domain/enums/fitness_category.dart';
 import 'package:oop_kursach/ui/dialogs/assignment_dialog.dart';
 import 'package:oop_kursach/ui/dialogs/examination_dialog.dart';
+import 'package:oop_kursach/ui/widgets/conscript_details.dart';
 import 'package:oop_kursach/ui/widgets/operation_feedback.dart';
 import 'package:oop_kursach/ui/widgets/person_fields_dialog.dart';
 import 'package:oop_kursach/ui/widgets/ui_layout.dart';
@@ -43,72 +44,83 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
 
   List<Conscript> _items() => widget.registry.listConscripts();
 
-  Future<void> add() async {
-    final person = await showPersonFieldsDialog(context: context, title: 'Новый призывник');
-    if (person == null || !mounted) {
-      return;
+  String _query = '';
+  Future<void> add() => _form();
+  Future<void> edit() async {
+    final item = _items().where((e) => e.id == selectedId).firstOrNull;
+    if (item != null) {
+      await _form(item);
     }
-    final extra = await _pickExtra();
-    if (extra == null || !mounted) {
-      return;
-    }
-    await showOperationResultDialog(
-      context,
-      widget.registry.addConscript(
-        lastName: person.lastName,
-        firstName: person.firstName,
-        middleName: person.middleName,
-        birthDate: person.birthDate,
-        address: extra.address,
-        education: extra.education,
-        specialtyCode: extra.specialtyCode,
-      ),
-    );
-    refresh();
   }
 
-  Future<void> edit() async {
-    final c = _items().where((x) => x.id == selectedId).firstOrNull;
-    if (c == null) {
-      return;
-    }
-    final person = await showPersonFieldsDialog(
+  Future<void> _form([Conscript? existing]) async {
+    var address = existing?.address ?? '';
+    var education = existing?.education ?? '';
+    var vus = existing?.specialtyCode ?? '';
+
+    final result = await showPersonFieldsDialog(
       context: context,
-      title: 'Редактировать призывника',
-      lastName: c.lastName,
-      firstName: c.firstName,
-      middleName: c.middleName,
-      birthDate: c.birthDate,
+      title: existing == null ? 'Новый призывник' : 'Редактировать призывника',
+      person: existing,
+      fields: [
+        TextFormField(
+          key: const ValueKey('field_address'),
+          initialValue: address,
+          decoration: const InputDecoration(labelText: 'Адрес'),
+          onChanged: (v) => address = v,
+        ),
+        TextFormField(
+          initialValue: education,
+          decoration: const InputDecoration(labelText: 'Образование'),
+          onChanged: (v) => education = v,
+        ),
+        TextFormField(
+          key: const ValueKey('field_vus'),
+          initialValue: vus,
+          decoration: const InputDecoration(labelText: 'ВУС'),
+          onChanged: (v) => vus = v,
+        ),
+      ],
+      save: (person) => existing == null
+          ? widget.registry.addConscript(
+              lastName: person.lastName,
+              firstName: person.firstName,
+              middleName: person.middleName,
+              birthDate: person.birthDate,
+              address: address,
+              education: education,
+              specialtyCode: vus,
+            )
+          : widget.registry.updateConscript(
+              id: existing.id,
+              lastName: person.lastName,
+              firstName: person.firstName,
+              middleName: person.middleName,
+              birthDate: person.birthDate,
+              address: address,
+              education: education,
+              specialtyCode: vus,
+            ),
     );
-    if (person == null || !mounted) {
+    if (result == null || !mounted) {
       return;
     }
-    final extra = await _pickExtra(address: c.address, education: c.education, specialtyCode: c.specialtyCode);
-    if (extra == null || !mounted) {
-      return;
-    }
-    await showOperationResultDialog(
-      context,
-      widget.registry.updateConscript(
-        id: c.id,
-        lastName: person.lastName,
-        firstName: person.firstName,
-        middleName: person.middleName,
-        birthDate: person.birthDate,
-        address: extra.address,
-        education: extra.education,
-        specialtyCode: extra.specialtyCode,
-      ),
-    );
-    refresh();
+    setState(() {
+      _query = '';
+    });
+    await showOperationFeedback(context, result);
   }
 
   Future<void> remove() async {
-    if (selectedId == null) {
+    final item = _items().where((e) => e.id == selectedId).firstOrNull;
+    if (item == null || !await confirmRemoval(context, item.fullName()) || !mounted) {
       return;
     }
-    await showOperationResultDialog(context, widget.registry.removeConscript(selectedId!));
-    setState(() => selectedId = null);
+    final result = widget.registry.removeConscript(item.id);
+    if (result.success) {
+      setState(() => selectedId = null);
+    }
+    await showOperationFeedback(context, result);
   }
 
   Future<void> openExamination() async {
@@ -137,79 +149,37 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
       context: context,
       builder: (context) => AlertDialog(
         key: const ValueKey('conscript_card_dialog'),
-        title: Text('Карточка: ${c.fullName()}'),
-        content: SizedBox(
+        title: const Text('Карточка призывника'),
+        content: spacedDialogBody(
           width: 520,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
-              children: [
-                Text('Категория: ${c.fitness?.displayLetter ?? '—'}', style: Theme.of(context).textTheme.titleMedium),
-                Text('Статус: ${c.status.label}'),
-                Text('Осмотры', style: Theme.of(context).textTheme.titleSmall),
-                if (exams.isEmpty) const Text('Нет осмотров'),
-                ...exams.map(
-                  (e) => Text(
-                    '${e.examDate.toIso8601String().split('T').first}: ${e.doctor.fullName()} — ${e.partialFitness.displayLetter}',
-                  ),
-                ),
-              ],
-            ),
-          ),
+          children: [
+            Text(c.fullName(), style: Theme.of(context).textTheme.titleLarge),
+            ConscriptDetails(person: c, exams: exams),
+          ],
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Закрыть'))],
       ),
     );
   }
 
-  Future<({String address, String education, String specialtyCode})?> _pickExtra({
-    String address = '',
-    String education = '',
-    String specialtyCode = '',
-  }) async {
-    final addressCtrl = TextEditingController(text: address);
-    final eduCtrl = TextEditingController(text: education);
-    final vusCtrl = TextEditingController(text: specialtyCode);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Данные призывника'),
-        content: spacedDialogBody(
-          children: [
-            TextField(
-              key: const ValueKey('field_address'),
-              controller: addressCtrl,
-              decoration: const InputDecoration(labelText: 'Адрес'),
-            ),
-            TextField(
-              controller: eduCtrl,
-              decoration: const InputDecoration(labelText: 'Образование'),
-            ),
-            TextField(
-              key: const ValueKey('field_vus'),
-              controller: vusCtrl,
-              decoration: const InputDecoration(labelText: 'ВУС'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Отмена')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('OK')),
-        ],
-      ),
-    );
-    if (ok == true) {
-      return (address: addressCtrl.text, education: eduCtrl.text, specialtyCode: vusCtrl.text);
-    }
-    return null;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final items = _items();
+    final all = _items();
+    final items = all
+        .where((x) => matchesSearch('${x.fullName()} ${x.specialtyCode} ${x.status.label}', _query))
+        .toList();
     return SectionColumn(
       title: 'Призывники',
+      search: ListSearch(
+        query: _query,
+        hint: 'ФИО, ВУС или статус',
+        count: items.length,
+        total: all.length,
+        onChanged: (value) => setState(() {
+          _query = value;
+          selectedId = null;
+        }),
+      ),
       actions: [
         FilledButton.icon(
           key: const ValueKey('conscripts_add'),
@@ -250,13 +220,15 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
       ],
       body: EntityListCard(
         listKey: const ValueKey('conscripts_list'),
-        itemCount: items.length,
+        ids: items.map((item) => item.id).toList(),
+        emptyText: all.isEmpty ? 'Добавьте первого призывника' : 'Ничего не найдено. Измените запрос.',
         itemBuilder: (context, index) {
           final c = items[index];
           final selected = selectedId == c.id;
           return ListTile(
             key: ValueKey('conscript_${c.id}'),
             selected: selected,
+            trailing: SelectionMark(selected),
             leading: LeadingMark.letter(nameInitial(c.fullName())),
             title: Text(c.fullName()),
             subtitle: Text(

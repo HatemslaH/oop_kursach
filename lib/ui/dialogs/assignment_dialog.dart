@@ -36,14 +36,23 @@ class AssignmentDialog implements IObserver {
       criterion: criterion,
       branch: branch,
     );
-    await showOperationResultDialog(context, result);
-    if (result.success) {
+    if (!result.success) {
+      await showOperationFeedback(context, result);
+    } else {
+      _message = result.message;
       refresh();
     }
   }
 
+  String? _message;
+
   Future<void> cancelAssignment(BuildContext context) async {
-    await showOperationResultDialog(context, _registry.cancelAssignment(_conscriptId));
+    final result = _registry.cancelAssignment(_conscriptId);
+    if (!result.success) {
+      await showOperationFeedback(context, result);
+      return;
+    }
+    _message = result.message;
     refresh();
   }
 
@@ -81,6 +90,7 @@ class _AssignmentDialogWidgetState extends State<_AssignmentDialogWidget> {
 
   @override
   void dispose() {
+    _orderCtrl.dispose();
     widget.dialog._onRefresh = null;
     super.dispose();
   }
@@ -91,7 +101,7 @@ class _AssignmentDialogWidgetState extends State<_AssignmentDialogWidget> {
     final employees = widget.dialog._registry.listEmployees();
     return AlertDialog(
       key: const ValueKey('assignment_dialog'),
-      title: Text('Распределение: ${conscript.fullName()}'),
+      title: const Text('Распределение'),
       content: spacedDialogBody(
         width: 520,
         children: [
@@ -99,56 +109,67 @@ class _AssignmentDialogWidgetState extends State<_AssignmentDialogWidget> {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 4,
             children: [
+              Text(conscript.fullName(), style: Theme.of(context).textTheme.titleMedium),
+              if (widget.dialog._message != null)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(widget.dialog._message!, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+                ),
               Text('Категория: ${conscript.fitness?.displayLetter ?? '—'}'),
               Text('Статус: ${conscript.status.label}'),
             ],
           ),
-          DropdownButtonFormField<int>(
-            key: const ValueKey('assign_employee'),
-            initialValue: widget.dialog.employeeId,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Сотрудник'),
-            items: employees.map((e) => DropdownMenuItem(value: e.id, child: Text(e.fullName()))).toList(),
-            onChanged: (v) => setState(() => widget.dialog.employeeId = v),
-          ),
-          DropdownButtonFormField<Criterion>(
-            key: const ValueKey('assign_criterion'),
-            initialValue: widget.dialog.criterion,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Критерий'),
-            items: Criterion.values.map((c) => DropdownMenuItem(value: c, child: Text(c.label))).toList(),
-            onChanged: (v) => setState(() => widget.dialog.criterion = v ?? widget.dialog.criterion),
-          ),
-          if (widget.dialog.criterion == Criterion.byBranch)
-            DropdownButtonFormField<ServiceBranch>(
-              key: const ValueKey('assign_branch'),
-              initialValue: widget.dialog.branch,
+          if (conscript.status != ConscriptStatus.assigned) ...[
+            if (employees.isEmpty) const Text('Сначала добавьте сотрудника в разделе «Сотрудники».'),
+            DropdownButtonFormField<int>(
+              key: const ValueKey('assign_employee'),
+              initialValue: widget.dialog.employeeId,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Род войск'),
-              items: ServiceBranch.values.map((b) => DropdownMenuItem(value: b, child: Text(b.label))).toList(),
-              onChanged: (v) => setState(() => widget.dialog.branch = v),
+              decoration: const InputDecoration(labelText: 'Сотрудник'),
+              items: employees.map((e) => DropdownMenuItem(value: e.id, child: Text(e.fullName()))).toList(),
+              onChanged: (v) => setState(() => widget.dialog.employeeId = v),
             ),
-          TextField(
-            key: const ValueKey('assign_order'),
-            controller: _orderCtrl,
-            decoration: const InputDecoration(labelText: 'Номер приказа'),
-            onChanged: (v) => widget.dialog.orderNumber = v,
-          ),
+            DropdownButtonFormField<Criterion>(
+              key: const ValueKey('assign_criterion'),
+              initialValue: widget.dialog.criterion,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Критерий'),
+              items: Criterion.values.map((c) => DropdownMenuItem(value: c, child: Text(c.label))).toList(),
+              onChanged: (v) => setState(() => widget.dialog.criterion = v ?? widget.dialog.criterion),
+            ),
+            if (widget.dialog.criterion == Criterion.byBranch)
+              DropdownButtonFormField<ServiceBranch>(
+                key: const ValueKey('assign_branch'),
+                initialValue: widget.dialog.branch,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Род войск'),
+                items: ServiceBranch.values.map((b) => DropdownMenuItem(value: b, child: Text(b.label))).toList(),
+                onChanged: (v) => setState(() => widget.dialog.branch = v),
+              ),
+            TextField(
+              key: const ValueKey('assign_order'),
+              controller: _orderCtrl,
+              decoration: const InputDecoration(labelText: 'Номер приказа'),
+              onChanged: (v) => widget.dialog.orderNumber = v,
+            ),
+          ],
         ],
       ),
       actions: [
-        TextButton(
-          key: const ValueKey('assign_cancel_assignment'),
-          style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
-          onPressed: () => widget.dialog.cancelAssignment(widget.dialogContext),
-          child: const Text('Отменить распределение'),
-        ),
+        if (conscript.status == ConscriptStatus.assigned)
+          TextButton(
+            key: const ValueKey('assign_cancel_assignment'),
+            style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+            onPressed: () => widget.dialog.cancelAssignment(widget.dialogContext),
+            child: const Text('Отменить распределение'),
+          ),
         TextButton(onPressed: () => Navigator.pop(widget.dialogContext), child: const Text('Закрыть')),
-        FilledButton(
-          key: const ValueKey('assign_confirm'),
-          onPressed: () => widget.dialog.assign(widget.dialogContext),
-          child: const Text('Распределить'),
-        ),
+        if (conscript.status != ConscriptStatus.assigned)
+          FilledButton(
+            key: const ValueKey('assign_confirm'),
+            onPressed: employees.isEmpty ? null : () => widget.dialog.assign(widget.dialogContext),
+            child: const Text('Распределить'),
+          ),
       ],
     );
   }
