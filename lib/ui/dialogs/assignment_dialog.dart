@@ -25,7 +25,7 @@ class AssignmentDialog implements IObserver {
     return showDialog<void>(
       context: context,
       builder: (dialogContext) => _AssignmentDialogWidget(dialog: this, dialogContext: dialogContext),
-    ).whenComplete(() => close());
+    ).whenComplete(close);
   }
 
   Future<void> assign(BuildContext context) async {
@@ -97,8 +97,9 @@ class _AssignmentDialogWidgetState extends State<_AssignmentDialogWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final conscript = widget.dialog._registry.listConscripts().firstWhere((c) => c.id == widget.dialog._conscriptId);
-    final employees = widget.dialog._registry.listEmployees();
+    final dialog = widget.dialog;
+    final conscript = dialog._registry.listConscripts().firstWhere((c) => c.id == dialog._conscriptId);
+    final employees = dialog._registry.listEmployees();
     return AlertDialog(
       key: const ValueKey('assignment_dialog'),
       title: const Text('Распределение'),
@@ -110,10 +111,10 @@ class _AssignmentDialogWidgetState extends State<_AssignmentDialogWidget> {
             spacing: 4,
             children: [
               Text(conscript.fullName(), style: Theme.of(context).textTheme.titleMedium),
-              if (widget.dialog._message != null)
+              if (dialog._message != null)
                 Semantics(
                   liveRegion: true,
-                  child: Text(widget.dialog._message!, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+                  child: Text(dialog._message!, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
                 ),
               Text('Категория: ${conscript.fitness?.displayLetter ?? '—'}'),
               Text('Статус: ${conscript.status.label}'),
@@ -123,34 +124,34 @@ class _AssignmentDialogWidgetState extends State<_AssignmentDialogWidget> {
             if (employees.isEmpty) const Text('Сначала добавьте сотрудника в разделе «Сотрудники».'),
             DropdownButtonFormField<int>(
               key: const ValueKey('assign_employee'),
-              initialValue: widget.dialog.employeeId,
+              initialValue: dialog.employeeId,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Сотрудник'),
               items: employees.map((e) => DropdownMenuItem(value: e.id, child: Text(e.fullName()))).toList(),
-              onChanged: (v) => setState(() => widget.dialog.employeeId = v),
+              onChanged: (v) => setState(() => dialog.employeeId = v),
             ),
             DropdownButtonFormField<Criterion>(
               key: const ValueKey('assign_criterion'),
-              initialValue: widget.dialog.criterion,
+              initialValue: dialog.criterion,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Критерий'),
               items: Criterion.values.map((c) => DropdownMenuItem(value: c, child: Text(c.label))).toList(),
-              onChanged: (v) => setState(() => widget.dialog.criterion = v ?? widget.dialog.criterion),
+              onChanged: (v) => setState(() => dialog.criterion = v ?? dialog.criterion),
             ),
-            if (widget.dialog.criterion == Criterion.byBranch)
+            if (dialog.criterion == Criterion.byBranch)
               DropdownButtonFormField<ServiceBranch>(
                 key: const ValueKey('assign_branch'),
-                initialValue: widget.dialog.branch,
+                initialValue: dialog.branch,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Род войск'),
                 items: ServiceBranch.values.map((b) => DropdownMenuItem(value: b, child: Text(b.label))).toList(),
-                onChanged: (v) => setState(() => widget.dialog.branch = v),
+                onChanged: (v) => setState(() => dialog.branch = v),
               ),
             TextField(
               key: const ValueKey('assign_order'),
               controller: _orderCtrl,
               decoration: const InputDecoration(labelText: 'Номер приказа'),
-              onChanged: (v) => widget.dialog.orderNumber = v,
+              onChanged: (v) => dialog.orderNumber = v,
             ),
           ],
         ],
@@ -160,27 +161,17 @@ class _AssignmentDialogWidgetState extends State<_AssignmentDialogWidget> {
           TextButton(
             key: const ValueKey('assign_cancel_assignment'),
             style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
-            onPressed: () => widget.dialog.cancelAssignment(widget.dialogContext),
+            onPressed: () => dialog.cancelAssignment(widget.dialogContext),
             child: const Text('Отменить распределение'),
           ),
         TextButton(onPressed: () => Navigator.pop(widget.dialogContext), child: const Text('Закрыть')),
         if (conscript.status != ConscriptStatus.assigned)
           FilledButton(
             key: const ValueKey('assign_confirm'),
-            onPressed: employees.isEmpty ? null : () => widget.dialog.assign(widget.dialogContext),
+            onPressed: employees.isEmpty ? null : () => dialog.assign(widget.dialogContext),
             child: const Text('Распределить'),
           ),
       ],
     );
-  }
-}
-
-extension _FirstOrNull<E> on Iterable<E> {
-  E? get firstOrNull {
-    final it = iterator;
-    if (it.moveNext()) {
-      return it.current;
-    }
-    return null;
   }
 }

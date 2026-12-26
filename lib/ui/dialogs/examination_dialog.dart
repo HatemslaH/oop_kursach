@@ -75,8 +75,9 @@ class _ExaminationDialogWidgetState extends State<_ExaminationDialogWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final person = widget.dialog._registry.listConscripts().firstWhere((p) => p.id == widget.dialog._conscriptId);
-    final doctors = widget.dialog._registry.listDoctors();
+    final dialog = widget.dialog;
+    final person = dialog._registry.listConscripts().firstWhere((p) => p.id == dialog._conscriptId);
+    final doctors = dialog._registry.listDoctors();
     return AlertDialog(
       key: const ValueKey('examination_dialog'),
       title: const Text('Осмотр призывника'),
@@ -87,53 +88,43 @@ class _ExaminationDialogWidgetState extends State<_ExaminationDialogWidget> {
           if (doctors.isEmpty) const Text('Сначала добавьте врача в разделе «Врачи».'),
           DropdownButtonFormField<int>(
             key: const ValueKey('exam_doctor'),
-            initialValue: widget.dialog.doctorId,
+            initialValue: dialog.doctorId,
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Врач'),
             items: doctors
                 .map((d) => DropdownMenuItem(value: d.id, child: Text('${d.fullName()} (${d.specialty.label})')))
                 .toList(),
-            onChanged: (v) => setState(() => widget.dialog.doctorId = v),
+            onChanged: (v) => setState(() => dialog.doctorId = v),
           ),
           DropdownButtonFormField<FitnessCategory>(
             key: const ValueKey('exam_fitness'),
-            initialValue: widget.dialog.fitness,
+            initialValue: dialog.fitness,
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Частная категория'),
             items: FitnessCategory.values.map((f) => DropdownMenuItem(value: f, child: Text(f.displayLetter))).toList(),
-            onChanged: (v) => setState(() => widget.dialog.fitness = v),
+            onChanged: (v) => setState(() => dialog.fitness = v),
           ),
           TextField(
             key: const ValueKey('exam_conclusion'),
             controller: _conclusionCtrl,
             maxLines: 3,
             decoration: const InputDecoration(labelText: 'Заключение', alignLabelWithHint: true),
-            onChanged: (v) => widget.dialog.conclusion = v,
+            onChanged: (v) => dialog.conclusion = v,
           ),
         ],
       ),
       actions: [
         TextButton(
           key: const ValueKey('exam_cancel'),
-          onPressed: () => widget.dialog.dismiss(widget.dialogContext),
+          onPressed: () => dialog.dismiss(widget.dialogContext),
           child: const Text('Отмена'),
         ),
         FilledButton(
           key: const ValueKey('exam_confirm'),
-          onPressed: doctors.isEmpty ? null : () => widget.dialog.confirm(widget.dialogContext),
+          onPressed: doctors.isEmpty ? null : () => dialog.confirm(widget.dialogContext),
           child: const Text('Сохранить'),
         ),
       ],
     );
-  }
-}
-
-extension _FirstOrNull<E> on Iterable<E> {
-  E? get firstOrNull {
-    final it = iterator;
-    if (it.moveNext()) {
-      return it.current;
-    }
-    return null;
   }
 }

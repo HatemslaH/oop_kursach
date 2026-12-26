@@ -32,6 +32,24 @@ void main() {
     expect(second.registry.listEmployees(), hasLength(count));
   });
 
+  test('после загрузки распределение связано с объектами реестра и счётчики сохранены', () async {
+    final first = await open(seed: true);
+    final nextAssignmentId = first.store.nextAssignmentId;
+    final nextConscriptId = first.store.nextConscriptId;
+    await first.dispose();
+
+    final second = await open();
+    addTearDown(second.dispose);
+    final store = second.store;
+    final assignment = store.listAssignments().first;
+    expect(assignment.conscript, same(store.findConscript(assignment.conscript.id)));
+    expect(assignment.employee, same(store.findEmployee(assignment.employee.id)));
+    expect(assignment.post, same(store.findPost(assignment.post.id)));
+    expect(assignment.post.assignedCount, store.assignmentsAt(assignment.post.id).length);
+    expect(store.nextAssignmentId, nextAssignmentId);
+    expect(store.nextConscriptId, nextConscriptId);
+  });
+
   test('демо-данные не заменяют единственную карточку после перезапуска', () async {
     final first = await open();
     first.store.saveMilitaryCommissariat(MilitaryCommissariat(name: 'Тест', address: 'Адрес', phone: '123'));

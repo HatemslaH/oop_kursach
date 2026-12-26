@@ -4,7 +4,7 @@ import 'package:oop_kursach/domain/entities/employee.dart';
 import 'package:oop_kursach/domain/enums/staff_role.dart';
 import 'package:oop_kursach/ui/widgets/operation_feedback.dart';
 import 'package:oop_kursach/ui/widgets/person_fields_dialog.dart';
-import 'package:oop_kursach/ui/widgets/ui_layout.dart';
+import 'package:oop_kursach/ui/widgets/person_list_section.dart';
 
 /// Панель сотрудников (Ф2).
 class EmployeePanel extends StatefulWidget {
@@ -18,15 +18,18 @@ class EmployeePanel extends StatefulWidget {
 
 class EmployeePanelState extends State<EmployeePanel> {
   int? selectedId;
+  String _query = '';
 
   void show() => setState(() {});
 
   List<Employee> _items() => widget.registry.listEmployees();
 
-  String _query = '';
+  Employee? get _selectedEmployee => _items().where((person) => person.id == selectedId).firstOrNull;
+
   Future<void> add() => _form();
+
   Future<void> edit() async {
-    final item = _items().where((e) => e.id == selectedId).firstOrNull;
+    final item = _selectedEmployee;
     if (item != null) {
       await _form(item);
     }
@@ -80,14 +83,12 @@ class EmployeePanelState extends State<EmployeePanel> {
     if (result == null || !mounted) {
       return;
     }
-    setState(() {
-      _query = '';
-    });
+    setState(() => _query = '');
     await showOperationFeedback(context, result);
   }
 
   Future<void> remove() async {
-    final item = _items().where((e) => e.id == selectedId).firstOrNull;
+    final item = _selectedEmployee;
     if (item == null || !await confirmRemoval(context, item.fullName()) || !mounted) {
       return;
     }
@@ -101,69 +102,23 @@ class EmployeePanelState extends State<EmployeePanel> {
   void close() {}
 
   @override
-  Widget build(BuildContext context) {
-    final all = _items();
-    final items = all.where((x) => matchesSearch('${x.fullName()} ${x.role.label} ${x.phone}', _query)).toList();
-    return SectionColumn(
-      title: 'Сотрудники',
-      search: ListSearch(
-        query: _query,
-        hint: 'ФИО, должность или телефон',
-        count: items.length,
-        total: all.length,
-        onChanged: (value) => setState(() {
-          _query = value;
-          selectedId = null;
-        }),
-      ),
-      actions: [
-        FilledButton.icon(
-          key: const ValueKey('employees_add'),
-          onPressed: add,
-          icon: const Icon(Icons.add, size: 20),
-          label: const Text('Добавить'),
-        ),
-        FilledButton.tonalIcon(
-          key: const ValueKey('employees_edit'),
-          onPressed: selectedId == null ? null : edit,
-          icon: const Icon(Icons.edit_outlined, size: 20),
-          label: const Text('Изменить'),
-        ),
-        FilledButton.tonalIcon(
-          key: const ValueKey('employees_remove'),
-          onPressed: selectedId == null ? null : remove,
-          icon: const Icon(Icons.delete_outline, size: 20),
-          label: const Text('Удалить'),
-        ),
-      ],
-      body: EntityListCard(
-        listKey: const ValueKey('employees_list'),
-        ids: items.map((item) => item.id).toList(),
-        emptyText: all.isEmpty ? 'Добавьте первого сотрудника' : 'Ничего не найдено. Измените запрос.',
-        itemBuilder: (context, index) {
-          final e = items[index];
-          final selected = selectedId == e.id;
-          return ListTile(
-            key: ValueKey('employee_${e.id}'),
-            selected: selected,
-            trailing: SelectionMark(selected),
-            leading: LeadingMark.letter(nameInitial(e.fullName())),
-            title: Text(e.fullName()),
-            subtitle: Text([e.role.label, if (e.phone.isNotEmpty) e.phone].join(' · ')),
-            onTap: () => setState(() => selectedId = e.id),
-          );
-        },
-      ),
-    );
-  }
-}
-
-extension _FirstOrNull<E> on Iterable<E> {
-  E? get firstOrNull {
-    final iterator = this.iterator;
-    if (iterator.moveNext()) {
-      return iterator.current;
-    }
-    return null;
-  }
+  Widget build(BuildContext context) => PersonListSection<Employee>(
+    keyPrefix: 'employee',
+    title: 'Сотрудники',
+    searchHint: 'ФИО, должность или телефон',
+    emptyText: 'Добавьте первого сотрудника',
+    people: _items(),
+    searchText: (employee) => '${employee.fullName()} ${employee.role.label} ${employee.phone}',
+    subtitle: (employee) => [employee.role.label, if (employee.phone.isNotEmpty) employee.phone].join(' · '),
+    query: _query,
+    selectedId: selectedId,
+    onQueryChanged: (value) => setState(() {
+      _query = value;
+      selectedId = null;
+    }),
+    onSelect: (id) => setState(() => selectedId = id),
+    onAdd: add,
+    onEdit: edit,
+    onRemove: remove,
+  );
 }

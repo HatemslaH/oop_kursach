@@ -1,13 +1,43 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:oop_kursach/application/i_observer.dart';
 import 'package:oop_kursach/domain/enums/conscript_status.dart';
 import 'package:oop_kursach/domain/enums/criterion.dart';
 import 'package:oop_kursach/domain/enums/doctor_specialty.dart';
 import 'package:oop_kursach/domain/enums/fitness_category.dart';
 import 'package:oop_kursach/domain/enums/service_branch.dart';
 import 'package:oop_kursach/domain/enums/staff_role.dart';
+
 import 'support/test_registry.dart';
 
+class _Observer implements IObserver {
+  _Observer(this.onRefresh);
+
+  final void Function() onRefresh;
+
+  @override
+  void refresh() => onRefresh();
+}
+
 void main() {
+  test('реестр уведомляет наблюдателей перед сохранением только при успехе', () {
+    final registry = createTestRegistry();
+    final events = <String>[];
+    final observer = _Observer(() => events.add('refresh'));
+    registry.subscribe(observer);
+    registry.subscribe(observer);
+    registry.onDataChanged = () => events.add('save');
+
+    expect(registry.cancelAssignment(1).success, isFalse);
+    expect(events, isEmpty);
+
+    registry.updateCard(name: 'Тест', address: '', phone: '');
+    expect(events, ['refresh', 'save']);
+
+    registry.unsubscribe(observer);
+    registry.updateCard(name: 'Тест 2', address: '', phone: '');
+    expect(events, ['refresh', 'save', 'save']);
+  });
+
   test('assign ByBranch без branch отклоняется', () {
     final registry = createTestRegistry();
     registry.addEmployee(

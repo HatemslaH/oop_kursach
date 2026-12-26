@@ -194,7 +194,6 @@ class _SegmentClipper extends CustomClipper<Path> {
 }
 
 class _ReportBody extends StatelessWidget {
-  final ValueChanged<int> onSelect;
   const _ReportBody({
     required this.onSelect,
     required this.kind,
@@ -202,6 +201,7 @@ class _ReportBody extends StatelessWidget {
     required this.cardConscriptId,
   });
 
+  final ValueChanged<int> onSelect;
   final _ReportKind kind;
   final CommissariatRegistry registry;
   final int? cardConscriptId;
@@ -219,11 +219,11 @@ class _ReportBody extends StatelessWidget {
           itemCount: items.length,
           separatorBuilder: (context, index) => const Divider(height: 1),
           itemBuilder: (context, index) {
-            final c = items[index];
+            final conscript = items[index];
             return ListTile(
-              leading: LeadingMark.letter(nameInitial(c.fullName())),
-              title: Text(c.fullName()),
-              subtitle: Text('ВУС: ${c.specialtyCode}'),
+              leading: LeadingMark.letter(nameInitial(conscript.fullName())),
+              title: Text(conscript.fullName()),
+              subtitle: Text('ВУС: ${conscript.specialtyCode}'),
             );
           },
         );
@@ -237,18 +237,18 @@ class _ReportBody extends StatelessWidget {
           itemCount: posts.length,
           separatorBuilder: (context, index) => const Divider(height: 1),
           itemBuilder: (context, index) {
-            final p = posts[index];
-            final unit = registry.listUnits().where((u) => u.id == p.unitId).firstOrNull;
+            final post = posts[index];
+            final unit = registry.listUnits().where((u) => u.id == post.unitId).firstOrNull;
             return ListTile(
               leading: const LeadingMark.icon(Icons.event_seat_outlined),
-              title: Text('${unit?.number ?? '?'} — ${p.postTitle}'),
+              title: Text('${unit?.number ?? '?'} — ${post.postTitle}'),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 8,
                 children: [
-                  Text('Занято ${p.assignedCount} из ${p.slotCount} · Свободно ${p.openSlots()}'),
+                  Text('Занято ${post.assignedCount} из ${post.slotCount} · Свободно ${post.openSlots()}'),
                   LinearProgressIndicator(
-                    value: p.slotCount > 0 ? p.assignedCount / p.slotCount : 0,
+                    value: post.slotCount > 0 ? post.assignedCount / post.slotCount : 0,
                     minHeight: 6,
                     borderRadius: BorderRadius.circular(4),
                   ),
@@ -262,8 +262,8 @@ class _ReportBody extends StatelessWidget {
         if (id == null) {
           return const Text('Призывник не выбран');
         }
-        final c = registry.listConscripts().where((x) => x.id == id).firstOrNull;
-        if (c == null) {
+        final conscript = registry.listConscripts().where((x) => x.id == id).firstOrNull;
+        if (conscript == null) {
           return const Text('Призывник не найден');
         }
         final exams = registry.examinationsOf(id);
@@ -296,21 +296,11 @@ class _ReportBody extends StatelessWidget {
                   },
                 ),
                 const SizedBox(height: 12),
-                ConscriptDetails(person: c, exams: exams),
+                ConscriptDetails(person: conscript, exams: exams),
               ],
             ),
           ),
         );
     }
-  }
-}
-
-extension _FirstOrNull<E> on Iterable<E> {
-  E? get firstOrNull {
-    final it = iterator;
-    if (it.moveNext()) {
-      return it.current;
-    }
-    return null;
   }
 }

@@ -21,7 +21,7 @@ class AssignmentService {
     if (fitness == null) {
       return [];
     }
-    return _store.listPosts().where((p) => p.openSlots() > 0 && p.accepts(fitness)).toList();
+    return _store.listPosts().where((post) => post.openSlots() > 0 && post.accepts(fitness)).toList();
   }
 
   OperationResult assign({
@@ -53,10 +53,7 @@ class AssignmentService {
       return OperationResult.fail('Критерий подбора не задан.');
     }
 
-    var posts = eligiblePosts(conscript);
-    if (branchFilteredPosts != null) {
-      posts = branchFilteredPosts;
-    }
+    final posts = branchFilteredPosts ?? eligiblePosts(conscript);
     if (posts.isEmpty) {
       return OperationResult.fail('Нет подходящих свободных мест.');
     }

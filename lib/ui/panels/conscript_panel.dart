@@ -9,6 +9,7 @@ import 'package:oop_kursach/ui/dialogs/examination_dialog.dart';
 import 'package:oop_kursach/ui/widgets/conscript_details.dart';
 import 'package:oop_kursach/ui/widgets/operation_feedback.dart';
 import 'package:oop_kursach/ui/widgets/person_fields_dialog.dart';
+import 'package:oop_kursach/ui/widgets/person_list_section.dart';
 import 'package:oop_kursach/ui/widgets/ui_layout.dart';
 
 class ConscriptPanel extends StatefulWidget {
@@ -22,6 +23,7 @@ class ConscriptPanel extends StatefulWidget {
 
 class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
   int? selectedId;
+  String _query = '';
 
   @override
   void initState() {
@@ -44,10 +46,12 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
 
   List<Conscript> _items() => widget.registry.listConscripts();
 
-  String _query = '';
+  Conscript? get _selectedConscript => _items().where((person) => person.id == selectedId).firstOrNull;
+
   Future<void> add() => _form();
+
   Future<void> edit() async {
-    final item = _items().where((e) => e.id == selectedId).firstOrNull;
+    final item = _selectedConscript;
     if (item != null) {
       await _form(item);
     }
@@ -56,7 +60,7 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
   Future<void> _form([Conscript? existing]) async {
     var address = existing?.address ?? '';
     var education = existing?.education ?? '';
-    var vus = existing?.specialtyCode ?? '';
+    var specialtyCode = existing?.specialtyCode ?? '';
 
     final result = await showPersonFieldsDialog(
       context: context,
@@ -76,9 +80,9 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
         ),
         TextFormField(
           key: const ValueKey('field_vus'),
-          initialValue: vus,
+          initialValue: specialtyCode,
           decoration: const InputDecoration(labelText: 'ВУС'),
-          onChanged: (v) => vus = v,
+          onChanged: (v) => specialtyCode = v,
         ),
       ],
       save: (person) => existing == null
@@ -89,7 +93,7 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
               birthDate: person.birthDate,
               address: address,
               education: education,
-              specialtyCode: vus,
+              specialtyCode: specialtyCode,
             )
           : widget.registry.updateConscript(
               id: existing.id,
@@ -99,20 +103,18 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
               birthDate: person.birthDate,
               address: address,
               education: education,
-              specialtyCode: vus,
+              specialtyCode: specialtyCode,
             ),
     );
     if (result == null || !mounted) {
       return;
     }
-    setState(() {
-      _query = '';
-    });
+    setState(() => _query = '');
     await showOperationFeedback(context, result);
   }
 
   Future<void> remove() async {
-    final item = _items().where((e) => e.id == selectedId).firstOrNull;
+    final item = _selectedConscript;
     if (item == null || !await confirmRemoval(context, item.fullName()) || !mounted) {
       return;
     }
@@ -143,7 +145,7 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
     if (selectedId == null) {
       return;
     }
-    final c = widget.registry.listConscripts().firstWhere((x) => x.id == selectedId);
+    final conscript = widget.registry.listConscripts().firstWhere((x) => x.id == selectedId);
     final exams = widget.registry.examinationsOf(selectedId!);
     showDialog<void>(
       context: context,
@@ -153,8 +155,8 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
         content: spacedDialogBody(
           width: 520,
           children: [
-            Text(c.fullName(), style: Theme.of(context).textTheme.titleLarge),
-            ConscriptDetails(person: c, exams: exams),
+            Text(conscript.fullName(), style: Theme.of(context).textTheme.titleLarge),
+            ConscriptDetails(person: conscript, exams: exams),
           ],
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Закрыть'))],
@@ -163,91 +165,45 @@ class ConscriptPanelState extends State<ConscriptPanel> implements IObserver {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final all = _items();
-    final items = all
-        .where((x) => matchesSearch('${x.fullName()} ${x.specialtyCode} ${x.status.label}', _query))
-        .toList();
-    return SectionColumn(
-      title: 'Призывники',
-      search: ListSearch(
-        query: _query,
-        hint: 'ФИО, ВУС или статус',
-        count: items.length,
-        total: all.length,
-        onChanged: (value) => setState(() {
-          _query = value;
-          selectedId = null;
-        }),
+  Widget build(BuildContext context) => PersonListSection<Conscript>(
+    keyPrefix: 'conscript',
+    title: 'Призывники',
+    searchHint: 'ФИО, ВУС или статус',
+    emptyText: 'Добавьте первого призывника',
+    people: _items(),
+    searchText: (conscript) => '${conscript.fullName()} ${conscript.specialtyCode} ${conscript.status.label}',
+    subtitle: (conscript) =>
+        '${conscript.status.label}, категория ${conscript.fitness?.displayLetter ?? '—'}, '
+        'ВУС: ${conscript.specialtyCode.isEmpty ? '—' : conscript.specialtyCode}',
+    query: _query,
+    selectedId: selectedId,
+    onQueryChanged: (value) => setState(() {
+      _query = value;
+      selectedId = null;
+    }),
+    onSelect: (id) => setState(() => selectedId = id),
+    onAdd: add,
+    onEdit: edit,
+    onRemove: remove,
+    extraActions: [
+      FilledButton.tonalIcon(
+        key: const ValueKey('conscripts_exam'),
+        onPressed: selectedId == null ? null : openExamination,
+        icon: const Icon(Icons.medical_services_outlined, size: 20),
+        label: const Text('Осмотр'),
       ),
-      actions: [
-        FilledButton.icon(
-          key: const ValueKey('conscripts_add'),
-          onPressed: add,
-          icon: const Icon(Icons.add, size: 20),
-          label: const Text('Добавить'),
-        ),
-        FilledButton.tonalIcon(
-          key: const ValueKey('conscripts_edit'),
-          onPressed: selectedId == null ? null : edit,
-          icon: const Icon(Icons.edit_outlined, size: 20),
-          label: const Text('Изменить'),
-        ),
-        FilledButton.tonalIcon(
-          key: const ValueKey('conscripts_remove'),
-          onPressed: selectedId == null ? null : remove,
-          icon: const Icon(Icons.delete_outline, size: 20),
-          label: const Text('Удалить'),
-        ),
-        FilledButton.tonalIcon(
-          key: const ValueKey('conscripts_exam'),
-          onPressed: selectedId == null ? null : openExamination,
-          icon: const Icon(Icons.medical_services_outlined, size: 20),
-          label: const Text('Осмотр'),
-        ),
-        FilledButton.tonalIcon(
-          key: const ValueKey('conscripts_assign'),
-          onPressed: selectedId == null ? null : openAssignment,
-          icon: const Icon(Icons.assignment_outlined, size: 20),
-          label: const Text('Распределение'),
-        ),
-        FilledButton.tonalIcon(
-          key: const ValueKey('conscripts_card'),
-          onPressed: selectedId == null ? null : showCard,
-          icon: const Icon(Icons.badge_outlined, size: 20),
-          label: const Text('Карточка'),
-        ),
-      ],
-      body: EntityListCard(
-        listKey: const ValueKey('conscripts_list'),
-        ids: items.map((item) => item.id).toList(),
-        emptyText: all.isEmpty ? 'Добавьте первого призывника' : 'Ничего не найдено. Измените запрос.',
-        itemBuilder: (context, index) {
-          final c = items[index];
-          final selected = selectedId == c.id;
-          return ListTile(
-            key: ValueKey('conscript_${c.id}'),
-            selected: selected,
-            trailing: SelectionMark(selected),
-            leading: LeadingMark.letter(nameInitial(c.fullName())),
-            title: Text(c.fullName()),
-            subtitle: Text(
-              '${c.status.label}, категория ${c.fitness?.displayLetter ?? '—'}, ВУС: ${c.specialtyCode.isEmpty ? '—' : c.specialtyCode}',
-            ),
-            onTap: () => setState(() => selectedId = c.id),
-          );
-        },
+      FilledButton.tonalIcon(
+        key: const ValueKey('conscripts_assign'),
+        onPressed: selectedId == null ? null : openAssignment,
+        icon: const Icon(Icons.assignment_outlined, size: 20),
+        label: const Text('Распределение'),
       ),
-    );
-  }
-}
-
-extension _FirstOrNull<E> on Iterable<E> {
-  E? get firstOrNull {
-    final it = iterator;
-    if (it.moveNext()) {
-      return it.current;
-    }
-    return null;
-  }
+      FilledButton.tonalIcon(
+        key: const ValueKey('conscripts_card'),
+        onPressed: selectedId == null ? null : showCard,
+        icon: const Icon(Icons.badge_outlined, size: 20),
+        label: const Text('Карточка'),
+      ),
+    ],
+  );
 }

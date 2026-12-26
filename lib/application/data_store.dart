@@ -7,7 +7,7 @@ import 'package:oop_kursach/domain/entities/military_commissariat.dart';
 import 'package:oop_kursach/domain/entities/military_unit.dart';
 import 'package:oop_kursach/domain/entities/service_post.dart';
 
-/// Хранилище объектов на время работы программы (в памяти; персистентная обёртка — в data/).
+/// Хранит объекты в памяти. За чтение и запись в SQLite отвечает StorePersistence.
 class DataStore {
   DataStore({MilitaryCommissariat? initialCommissariat})
     : _commissariat = initialCommissariat ?? MilitaryCommissariat(name: 'Военный комиссариат', address: '', phone: '');
@@ -61,24 +61,17 @@ class DataStore {
 
   List<Employee> listEmployees() => List.unmodifiable(_employees);
 
-  Employee? findEmployee(int id) {
-    for (final e in _employees) {
-      if (e.id == id) {
-        return e;
-      }
-    }
-    return null;
-  }
+  Employee? findEmployee(int id) => _employees.where((employee) => employee.id == id).firstOrNull;
 
   void updateEmployee(Employee employee) {
-    final index = _employees.indexWhere((e) => e.id == employee.id);
+    final index = _employees.indexWhere((item) => item.id == employee.id);
     if (index >= 0) {
       _employees[index] = employee;
     }
   }
 
   void removeEmployee(int id) {
-    _employees.removeWhere((e) => e.id == id);
+    _employees.removeWhere((employee) => employee.id == id);
   }
 
   int addDoctor(Doctor doctor) {
@@ -89,24 +82,17 @@ class DataStore {
 
   List<Doctor> listDoctors() => List.unmodifiable(_doctors);
 
-  Doctor? findDoctor(int id) {
-    for (final d in _doctors) {
-      if (d.id == id) {
-        return d;
-      }
-    }
-    return null;
-  }
+  Doctor? findDoctor(int id) => _doctors.where((doctor) => doctor.id == id).firstOrNull;
 
   void updateDoctor(Doctor doctor) {
-    final index = _doctors.indexWhere((d) => d.id == doctor.id);
+    final index = _doctors.indexWhere((item) => item.id == doctor.id);
     if (index >= 0) {
       _doctors[index] = doctor;
     }
   }
 
   void removeDoctor(int id) {
-    _doctors.removeWhere((d) => d.id == id);
+    _doctors.removeWhere((doctor) => doctor.id == id);
   }
 
   int addConscript(Conscript conscript) {
@@ -117,24 +103,17 @@ class DataStore {
 
   List<Conscript> listConscripts() => List.unmodifiable(_conscripts);
 
-  Conscript? findConscript(int id) {
-    for (final c in _conscripts) {
-      if (c.id == id) {
-        return c;
-      }
-    }
-    return null;
-  }
+  Conscript? findConscript(int id) => _conscripts.where((conscript) => conscript.id == id).firstOrNull;
 
   void updateConscript(Conscript conscript) {
-    final index = _conscripts.indexWhere((c) => c.id == conscript.id);
+    final index = _conscripts.indexWhere((item) => item.id == conscript.id);
     if (index >= 0) {
       _conscripts[index] = conscript;
     }
   }
 
   void removeConscript(int id) {
-    _conscripts.removeWhere((c) => c.id == id);
+    _conscripts.removeWhere((conscript) => conscript.id == id);
   }
 
   int addUnit(MilitaryUnit unit) {
@@ -145,24 +124,17 @@ class DataStore {
 
   List<MilitaryUnit> listUnits() => List.unmodifiable(_units);
 
-  MilitaryUnit? findUnit(int id) {
-    for (final u in _units) {
-      if (u.id == id) {
-        return u;
-      }
-    }
-    return null;
-  }
+  MilitaryUnit? findUnit(int id) => _units.where((unit) => unit.id == id).firstOrNull;
 
   void updateUnit(MilitaryUnit unit) {
-    final index = _units.indexWhere((u) => u.id == unit.id);
+    final index = _units.indexWhere((item) => item.id == unit.id);
     if (index >= 0) {
       _units[index] = unit;
     }
   }
 
   void removeUnit(int id) {
-    _units.removeWhere((u) => u.id == id);
+    _units.removeWhere((unit) => unit.id == id);
   }
 
   int addPost(ServicePost post) {
@@ -174,17 +146,10 @@ class DataStore {
 
   List<ServicePost> listPosts() => List.unmodifiable(_posts);
 
-  ServicePost? findPost(int id) {
-    for (final p in _posts) {
-      if (p.id == id) {
-        return p;
-      }
-    }
-    return null;
-  }
+  ServicePost? findPost(int id) => _posts.where((post) => post.id == id).firstOrNull;
 
   void updatePost(ServicePost post) {
-    final index = _posts.indexWhere((p) => p.id == post.id);
+    final index = _posts.indexWhere((item) => item.id == post.id);
     if (index >= 0) {
       _posts[index] = post;
     }
@@ -192,11 +157,11 @@ class DataStore {
   }
 
   void removePost(int id) {
-    _posts.removeWhere((p) => p.id == id);
+    _posts.removeWhere((post) => post.id == id);
     _refreshPostAssignedCounts();
   }
 
-  List<ServicePost> postsOf(int unitId) => _posts.where((p) => p.unitId == unitId).toList();
+  List<ServicePost> postsOf(int unitId) => _posts.where((post) => post.unitId == unitId).toList();
 
   int addExamination(Examination examination) {
     examination.id = _nextExaminationId++;
@@ -206,37 +171,25 @@ class DataStore {
 
   List<Examination> listExaminations() => List.unmodifiable(_examinations);
 
-  Examination? findExamination(int conscriptId, int doctorId) {
-    for (final e in _examinations) {
-      if (e.conscript.id == conscriptId && e.doctor.id == doctorId) {
-        return e;
-      }
-    }
-    return null;
-  }
+  Examination? findExamination(int conscriptId, int doctorId) => _examinations
+      .where((examination) => examination.conscript.id == conscriptId && examination.doctor.id == doctorId)
+      .firstOrNull;
 
-  Examination? findExaminationById(int id) {
-    for (final e in _examinations) {
-      if (e.id == id) {
-        return e;
-      }
-    }
-    return null;
-  }
+  Examination? findExaminationById(int id) => _examinations.where((examination) => examination.id == id).firstOrNull;
 
   void updateExamination(Examination examination) {
-    final index = _examinations.indexWhere((e) => e.id == examination.id);
+    final index = _examinations.indexWhere((item) => item.id == examination.id);
     if (index >= 0) {
       _examinations[index] = examination;
     }
   }
 
   void removeExamination(int id) {
-    _examinations.removeWhere((e) => e.id == id);
+    _examinations.removeWhere((examination) => examination.id == id);
   }
 
   List<Examination> examinationsOf(int conscriptId) =>
-      _examinations.where((e) => e.conscript.id == conscriptId).toList();
+      _examinations.where((examination) => examination.conscript.id == conscriptId).toList();
 
   int addAssignment(Assignment assignment) {
     assignment.id = _nextAssignmentId++;
@@ -247,30 +200,18 @@ class DataStore {
 
   List<Assignment> listAssignments() => List.unmodifiable(_assignments);
 
-  Assignment? findAssignment(int id) {
-    for (final a in _assignments) {
-      if (a.id == id) {
-        return a;
-      }
-    }
-    return null;
-  }
+  Assignment? findAssignment(int id) => _assignments.where((assignment) => assignment.id == id).firstOrNull;
 
   void removeAssignment(int id) {
-    _assignments.removeWhere((a) => a.id == id);
+    _assignments.removeWhere((assignment) => assignment.id == id);
     _refreshPostAssignedCounts();
   }
 
-  Assignment? assignmentOf(int conscriptId) {
-    for (final a in _assignments) {
-      if (a.conscript.id == conscriptId) {
-        return a;
-      }
-    }
-    return null;
-  }
+  Assignment? assignmentOf(int conscriptId) =>
+      _assignments.where((assignment) => assignment.conscript.id == conscriptId).firstOrNull;
 
-  List<Assignment> assignmentsAt(int postId) => _assignments.where((a) => a.post.id == postId).toList();
+  List<Assignment> assignmentsAt(int postId) =>
+      _assignments.where((assignment) => assignment.post.id == postId).toList();
 
   void _refreshPostAssignedCounts() {
     for (final post in _posts) {
@@ -278,7 +219,7 @@ class DataStore {
     }
   }
 
-  /// Загрузка состояния из персистентного слоя.
+  /// Восстанавливает объекты и счётчики идентификаторов из базы данных.
   void replaceAll({
     required MilitaryCommissariat commissariat,
     required List<Employee> employees,

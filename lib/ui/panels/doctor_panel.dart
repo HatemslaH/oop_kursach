@@ -4,7 +4,7 @@ import 'package:oop_kursach/domain/entities/doctor.dart';
 import 'package:oop_kursach/domain/enums/doctor_specialty.dart';
 import 'package:oop_kursach/ui/widgets/operation_feedback.dart';
 import 'package:oop_kursach/ui/widgets/person_fields_dialog.dart';
-import 'package:oop_kursach/ui/widgets/ui_layout.dart';
+import 'package:oop_kursach/ui/widgets/person_list_section.dart';
 
 class DoctorPanel extends StatefulWidget {
   const DoctorPanel({super.key, required this.registry});
@@ -17,15 +17,18 @@ class DoctorPanel extends StatefulWidget {
 
 class DoctorPanelState extends State<DoctorPanel> {
   int? selectedId;
+  String _query = '';
 
   void show() => setState(() {});
 
   List<Doctor> _items() => widget.registry.listDoctors();
 
-  String _query = '';
+  Doctor? get _selectedDoctor => _items().where((person) => person.id == selectedId).firstOrNull;
+
   Future<void> add() => _form();
+
   Future<void> edit() async {
-    final item = _items().where((e) => e.id == selectedId).firstOrNull;
+    final item = _selectedDoctor;
     if (item != null) {
       await _form(item);
     }
@@ -78,14 +81,12 @@ class DoctorPanelState extends State<DoctorPanel> {
     if (result == null || !mounted) {
       return;
     }
-    setState(() {
-      _query = '';
-    });
+    setState(() => _query = '');
     await showOperationFeedback(context, result);
   }
 
   Future<void> remove() async {
-    final item = _items().where((e) => e.id == selectedId).firstOrNull;
+    final item = _selectedDoctor;
     if (item == null || !await confirmRemoval(context, item.fullName()) || !mounted) {
       return;
     }
@@ -99,69 +100,23 @@ class DoctorPanelState extends State<DoctorPanel> {
   void close() {}
 
   @override
-  Widget build(BuildContext context) {
-    final all = _items();
-    final items = all.where((x) => matchesSearch('${x.fullName()} ${x.specialty.label}', _query)).toList();
-    return SectionColumn(
-      title: 'Врачи медкомиссии',
-      search: ListSearch(
-        query: _query,
-        hint: 'ФИО или специальность',
-        count: items.length,
-        total: all.length,
-        onChanged: (value) => setState(() {
-          _query = value;
-          selectedId = null;
-        }),
-      ),
-      actions: [
-        FilledButton.icon(
-          key: const ValueKey('doctors_add'),
-          onPressed: add,
-          icon: const Icon(Icons.add, size: 20),
-          label: const Text('Добавить'),
-        ),
-        FilledButton.tonalIcon(
-          key: const ValueKey('doctors_edit'),
-          onPressed: selectedId == null ? null : edit,
-          icon: const Icon(Icons.edit_outlined, size: 20),
-          label: const Text('Изменить'),
-        ),
-        FilledButton.tonalIcon(
-          key: const ValueKey('doctors_remove'),
-          onPressed: selectedId == null ? null : remove,
-          icon: const Icon(Icons.delete_outline, size: 20),
-          label: const Text('Удалить'),
-        ),
-      ],
-      body: EntityListCard(
-        listKey: const ValueKey('doctors_list'),
-        ids: items.map((item) => item.id).toList(),
-        emptyText: all.isEmpty ? 'Добавьте первого врача' : 'Ничего не найдено. Измените запрос.',
-        itemBuilder: (context, index) {
-          final d = items[index];
-          final selected = selectedId == d.id;
-          return ListTile(
-            key: ValueKey('doctor_${d.id}'),
-            selected: selected,
-            trailing: SelectionMark(selected),
-            leading: LeadingMark.letter(nameInitial(d.fullName())),
-            title: Text(d.fullName()),
-            subtitle: Text('${d.specialty.label}, стаж ${d.yearsOfPractice} лет'),
-            onTap: () => setState(() => selectedId = d.id),
-          );
-        },
-      ),
-    );
-  }
-}
-
-extension _FirstOrNull<E> on Iterable<E> {
-  E? get firstOrNull {
-    final it = iterator;
-    if (it.moveNext()) {
-      return it.current;
-    }
-    return null;
-  }
+  Widget build(BuildContext context) => PersonListSection<Doctor>(
+    keyPrefix: 'doctor',
+    title: 'Врачи медкомиссии',
+    searchHint: 'ФИО или специальность',
+    emptyText: 'Добавьте первого врача',
+    people: _items(),
+    searchText: (doctor) => '${doctor.fullName()} ${doctor.specialty.label}',
+    subtitle: (doctor) => '${doctor.specialty.label}, стаж ${doctor.yearsOfPractice} лет',
+    query: _query,
+    selectedId: selectedId,
+    onQueryChanged: (value) => setState(() {
+      _query = value;
+      selectedId = null;
+    }),
+    onSelect: (id) => setState(() => selectedId = id),
+    onAdd: add,
+    onEdit: edit,
+    onRemove: remove,
+  );
 }
