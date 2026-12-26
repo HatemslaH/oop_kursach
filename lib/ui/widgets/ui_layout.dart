@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const pagePadding = EdgeInsets.fromLTRB(28, 24, 28, 28);
 
@@ -12,14 +12,22 @@ class SectionColumn extends StatelessWidget {
   final TextStyle? titleStyle;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(title, style: titleStyle ?? Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 16),
-      Wrap(spacing: 12, runSpacing: 12, children: actions),
-      const SizedBox(height: 16),
-      Expanded(child: body),
+  Widget build(BuildContext context) => CustomScrollView(
+    primary: false,
+    slivers: [
+      SliverToBoxAdapter(child: Text(title, style: titleStyle ?? Theme.of(context).textTheme.headlineSmall)),
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        sliver: SliverToBoxAdapter(child: Wrap(spacing: 12, runSpacing: 12, children: actions)),
+      ),
+      SliverLayoutBuilder(
+        builder: (context, constraints) {
+          final remaining = constraints.viewportMainAxisExtent - constraints.precedingScrollExtent;
+          return SliverToBoxAdapter(
+            child: SizedBox(height: remaining < 160 ? 160 : remaining, child: body),
+          );
+        },
+      ),
     ],
   );
 }

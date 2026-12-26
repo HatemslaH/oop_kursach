@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oop_kursach/config/app_config.dart';
 import 'package:oop_kursach/data/app_bootstrap.dart';
 import 'package:oop_kursach/ui/app_theme.dart';

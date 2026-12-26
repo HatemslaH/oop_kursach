@@ -32,7 +32,7 @@ class AppBootstrap {
     final database = await AppDatabase.openFile(config.dbPath);
     final persistence = StorePersistence(database: database);
     final store = DataStore();
-    await persistence.loadInto(store);
+    final hasData = await persistence.loadInto(store);
 
     final medicalBoard = MedicalBoard(store: store);
     final assignmentService = AssignmentService(store: store);
@@ -42,7 +42,7 @@ class AppBootstrap {
       assignmentService: assignmentService,
     );
 
-    if (config.seedDatabase && store.listEmployees().isEmpty && store.listConscripts().isEmpty) {
+    if (config.seedDatabase && !hasData) {
       await seedDatabase(registry);
       await persistence.saveAll(store);
     }

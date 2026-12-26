@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oop_kursach/application/commissariat_registry.dart';
 import 'package:oop_kursach/application/i_observer.dart';
 import 'package:oop_kursach/domain/entities/conscript.dart';

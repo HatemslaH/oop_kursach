@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oop_kursach/application/commissariat_registry.dart';
 import 'package:oop_kursach/ui/panels/conscript_panel.dart';
 import 'package:oop_kursach/ui/panels/doctor_panel.dart';
@@ -57,6 +57,8 @@ class MainWindowState extends State<MainWindow> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final size = MediaQuery.sizeOf(context);
+    final compact = size.width < 760 || size.height < 620;
     return Scaffold(
       key: const ValueKey('main_window'),
       appBar: AppBar(title: const Text('Военкомат')),
@@ -66,7 +68,9 @@ class MainWindowState extends State<MainWindow> {
             key: const ValueKey('main_nav'),
             selectedIndex: _section.index,
             onDestinationSelected: (i) => setState(() => _section = _MainSection.values[i]),
-            labelType: NavigationRailLabelType.all,
+            scrollable: true,
+            minWidth: compact ? 64 : null,
+            labelType: compact ? NavigationRailLabelType.none : NavigationRailLabelType.all,
             leading: Padding(
               padding: const EdgeInsets.only(top: 12, bottom: 8),
               child: Icon(Icons.account_balance, color: scheme.primary, size: 28),
@@ -107,7 +111,7 @@ class MainWindowState extends State<MainWindow> {
           VerticalDivider(width: 1, color: scheme.outlineVariant),
           Expanded(
             child: Padding(
-              padding: pagePadding,
+              padding: compact ? const EdgeInsets.all(12) : pagePadding,
               child: _MainSectionBody(section: _section, registry: widget.registry, mainWindow: this),
             ),
           ),
@@ -153,52 +157,54 @@ class _CommissariatCardForm extends StatelessWidget {
     final theme = Theme.of(context);
     return Align(
       alignment: Alignment.center,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640),
-        child: Card(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(28, 28, 28, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 16,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 6,
-                  children: [
-                    Text('Карточка военкомата', style: theme.textTheme.headlineSmall),
-                    Text(
-                      'Название, адрес и телефон комиссариата',
-                      style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-                TextField(
-                  key: const ValueKey('card_name'),
-                  controller: mainWindow._nameCtrl,
-                  decoration: const InputDecoration(labelText: 'Название'),
-                ),
-                TextField(
-                  key: const ValueKey('card_address'),
-                  controller: mainWindow._addressCtrl,
-                  decoration: const InputDecoration(labelText: 'Адрес'),
-                ),
-                TextField(
-                  key: const ValueKey('card_phone'),
-                  controller: mainWindow._phoneCtrl,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'Телефон'),
-                ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: FilledButton(
-                    key: const ValueKey('card_save'),
-                    onPressed: mainWindow.updateCard,
-                    child: const Text('Сохранить'),
+      child: SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(28, 28, 28, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 16,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 6,
+                    children: [
+                      Text('Карточка военкомата', style: theme.textTheme.headlineSmall),
+                      Text(
+                        'Название, адрес и телефон комиссариата',
+                        style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                  TextField(
+                    key: const ValueKey('card_name'),
+                    controller: mainWindow._nameCtrl,
+                    decoration: const InputDecoration(labelText: 'Название'),
+                  ),
+                  TextField(
+                    key: const ValueKey('card_address'),
+                    controller: mainWindow._addressCtrl,
+                    decoration: const InputDecoration(labelText: 'Адрес'),
+                  ),
+                  TextField(
+                    key: const ValueKey('card_phone'),
+                    controller: mainWindow._phoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(labelText: 'Телефон'),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton(
+                      key: const ValueKey('card_save'),
+                      onPressed: mainWindow.updateCard,
+                      child: const Text('Сохранить'),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
